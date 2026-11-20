@@ -1,0 +1,265 @@
+/* ---------- Modal ---------- */
+
+.modal {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.8);
+  z-index: 1000;
+  align-items: center;
+  justify-content: center;
+}
+
+.modal.active {
+  display: flex;
+}
+
+.modal-content {
+  width: 90%;
+  max-width: 800px;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+
+.modal-header {
+  padding: 20px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: rgba(0, 0, 0, 0.2);
+}
+
+.modal-body {
+  padding: 20px;
+  overflow-y: auto;
+}
+
+.diff-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--mono);
+  font-size: 12px;
+}
+
+.diff-table th,
+.diff-table td {
+  padding: 10px;
+  text-align: left;
+  border-bottom: 1px solid var(--border-soft);
+}
+
+.diff-table th {
+  color: var(--text-mid);
+}
+
+.diff-added {
+  color: var(--resolved);
+}
+
+.diff-removed {
+  color: var(--sev-high);
+}
+
+.diff-changed {
+  color: var(--sev-medium);
+}
+
+/* ---------- Toasts ---------- */
+
+.toast-container {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  z-index: 9999;
+  pointer-events: none;
+}
+
+.toast {
+  background: var(--panel);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--border);
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
+  padding: 12px 20px;
+  border-radius: var(--radius);
+  color: var(--text-hi);
+  font-size: 14px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  transform: translateY(20px) scale(0.95);
+  opacity: 0;
+  animation: toastIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.toast.success {
+  border-left: 4px solid var(--resolved);
+}
+
+.toast.info {
+  border-left: 4px solid var(--accent);
+}
+
+.toast.fade-out {
+  animation: toastOut 0.3s ease forwards;
+}
+
+@keyframes toastIn {
+  to {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes toastOut {
+  to {
+    transform: translateY(-10px) scale(0.95);
+    opacity: 0;
+  }
+}
+
+/* ---------- Keyboard focus ---------- */
+
+.keyboard-focus {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  z-index: 10;
+  border-radius: var(--radius-sm);
+}
+
+.btn-copied {
+  color: var(--resolved) !important;
+  border-color: rgba(46, 213, 115, 0.4) !important;
+  background: var(--resolved-dim) !important;
+  font-weight: 600 !important;
+  transition: all 0.15s ease;
+}
+
+/* ---------- Help / Guide Popover (Option 2) ---------- */
+
+.help-popover {
+  position: absolute;
+  bottom: 165px;
+  left: 12px;
+  width: max-content;
+  min-width: 360px;
+  max-width: min(520px, calc(100vw - 32px));
+  background: var(--panel);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  box-shadow:
+    0 16px 36px rgba(0, 0, 0, 0.6),
+    0 4px 12px rgba(0, 0, 0, 0.4);
+  z-index: 200;
+  display: none;
+}
+
+.help-popover.active {
+  display: block;
+  animation: popoverFadeIn 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes popoverFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.sidebar.collapsed .help-popover {
+  left: 74px;
+  bottom: 20px;
+  width: max-content;
+  min-width: 360px;
+  max-width: min(520px, calc(100vw - 32px));
+}
+
+.sidebar.collapsed .sidebar-footer kbd {
+  display: none;
+}
+
+.help-popover-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border-soft);
+}
+
+.help-popover-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-hi);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.help-popover-close {
+  background: none;
+  border: none;
+  color: var(--text-dim);
+  cursor: pointer;
+  padding: 3px 6px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  transition: all 0.15s ease;
+}
+
+.help-popover-close:hover {
+  color: var(--text-hi);
+  background: var(--panel-alt);
+}
+
+.help-popover-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 12px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-soft);
+}
+
+.hotkey-tip {
+  font-size: 10px;
+  color: var(--text-dim);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.hotkey-tip kbd {
+  font-family: var(--mono);
+  background: rgba(255, 255, 255, 0.08);
+  padding: 1px 4px;
+  border-radius: 3px;
+  color: var(--text-mid);
+  border: 1px solid var(--border-soft);
+}
+
+/* Ensure help popover guide instructions stay single-lined */
+.help-popover .strategy-list li {
+  white-space: nowrap;
+  margin-bottom: 6px;
+}

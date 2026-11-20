@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Metadata Sync</title>
+
+  <!-- Google Fonts: Outfit & Inter & Material Symbols Rounded -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@400;500;600;700&display=swap"
+    rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,1,0"
+    rel="stylesheet" />
+
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}?v=3">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/layout.css') }}?v=3">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/cards.css') }}?v=5">
+  <script>
+    window.onerror = function (msg, url, line, col, error) {
+      document.body.innerHTML += `<div style="position:fixed;top:0;left:0;background:red;color:white;z-index:9999;padding:20px;width:100%;font-size:16px;"><b>JS Error:</b> ${msg}<br>Line: ${line}</div>`;
+    };
+
+    async function testRandomFolders() {
+      try {
+        const res = await fetch("/api/test_random_folders");
+        const data = await res.json();
+        if (data.paths && data.paths.length > 0) {
+          if (typeof resetAll === 'function') resetAll();
+          data.paths.forEach(p => addCardWithPath(p));
+          setTimeout(() => {
+            if (typeof processGroup === 'function') processGroup();
+          }, 100);
+        }
+      } catch (err) {
+        console.error("Test function failed:", err);
+      }
+    }
+  </script>
+</head>
+
+<body>
+
+  <!-- App Bar -->
+  <header class="top-app-bar">
+    <div class="top-app-bar-left">
+      <img src="{{ url_for('static', filename='logo-white.png') }}" alt="Pixels Logo" class="brand-logo dark-theme-logo">
+      <img src="{{ url_for('static', filename='logo-black.png') }}" alt="Pixels Logo" class="brand-logo light-theme-logo">
+      <div class="title-container">
+        <span class="logo">Metadata Sync</span>
+      </div>
+    </div>
+
+    <div class="top-app-bar-right">
+      <span class="status-top" id="status" style="margin-right: 16px; margin-left: 0;"></span>
+      <button class="md-icon-button" onclick="document.getElementById('extractorFileInput').click()"
+        title="Upload duplicate results">
+        <span class="material-symbols-rounded">upload_file</span>
+      </button>
+      <input type="file" id="extractorFileInput" accept=".txt,.json" style="display: none;">
+
+      <button class="md-icon-button" onclick="toggleTheme()" title="Toggle Theme">
+        <span class="material-symbols-rounded" id="themeIcon">dark_mode</span>
+      </button>
+
+      <div style="position: relative;">
+        <button class="md-icon-button" id="settingsBtn" onclick="toggleSettingsPopover(event)"
+          title="View Settings">
+          <span class="material-symbols-rounded">settings</span>
+        </button>
+        <!-- Settings Popover -->
+        <div id="settingsPopover" class="settings-popover">
+          <div class="popover-item">
+            <label class="popover-label">Show Differences Only</label>
+            <label class="switch">
+              <input type="checkbox" id="diffToggleCheckbox" onchange="toggleDiffs()">
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div class="popover-item">
+            <label class="popover-label">View Mode</label>
+            <div class="segmented-control">
+              <button class="seg-btn active" id="viewModeCards" onclick="setViewMode('cards')">Cards</button>
+              <button class="seg-btn" id="viewModeTable" onclick="setViewMode('table')">Table</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <button class="md-filled-button" style="margin-right: 8px; background-color: var(--md-sys-color-tertiary, #4CAF50);" onclick="testRandomFolders()" title="Add 2 random folders from Personal">
+        <span class="material-symbols-rounded icon">science</span> Test
+      </button>
+      <button class="md-text-button" onclick="resetAll()">Clear</button>
+      <button class="md-filled-button" onclick="openAddModal()" title="Add Files" style="padding: 0; width: 40px; border-radius: 50%;">
+        <span class="material-symbols-rounded">add</span>
+      </button>
+    </div>
+  </header>
+
+
+
+  <!-- Main Content -->
+  <main>
+    <div id="cardsWrap">
+      <div id="emptyState">
+        <span class="material-symbols-rounded empty-icon">photo_library</span>
+        <p class="empty-title">No Files added</p>
+        <p class="empty-sub">Click add files or upload a report from Czkawka</p>
+      </div>
+    </div>
+    <div id="tableWrap" style="display: none;">
+      <div class="table-container">
+        <table class="md-table" id="metadataTable">
+          <thead>
+            <tr>
+              <th style="width: 40px;"></th>
+              <th>Name</th>
+              <th>Date Taken</th>
+              <th>GPS</th>
+              <th>Make</th>
+              <th>Model</th>
+              <th>Resolution</th>
+              <th>File Size</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="metadataTableBody">
+            <!-- Rows injected here -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+
+
+  <!-- Add Files Dialog -->
+  <div class="md-dialog-scrim" id="addModalWrap" onclick="closeAddModal(event)">
+    <div class="md-dialog" onclick="event.stopPropagation()">
+      <div class="md-dialog-headline">Add Files</div>
+      <div class="md-dialog-content">
+        <label>Paste one file path per line</label>
+        <textarea id="addPathsInput" class="md-textarea" placeholder="C:\Photos\img1.jpg&#10;C:\Photos\img2.jpg"
+          onkeydown="addModalKeydown(event)"></textarea>
+      </div>
+      <div class="md-dialog-actions">
+        <button class="md-text-button" onclick="closeAddModal()">Cancel</button>
+        <button class="md-filled-button" onclick="confirmAdd()">Process</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Snackbar -->
+  <div class="md-snackbar" id="toast"></div>
+
+  <!-- Progress Dialog -->
+  <div class="md-dialog-scrim" id="progressScrim">
+    <div class="md-dialog" style="max-width: 400px; text-align: center;">
+      <h2 class="md-dialog-headline" id="progressHeadline" style="margin-bottom: 8px;">Syncing Metadata</h2>
+      <p style="color: var(--md-sys-color-on-surface-variant); margin-bottom: 24px; font-size: 14px;" id="progressText">
+        Starting...</p>
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+      <button class="md-text-button"
+        style="margin-top: 16px; color: var(--md-sys-color-error);"
+        onclick="cancelSync()">Cancel</button>
+    </div>
+  </div>
+
+
+
+  <!-- Floating Target Selection Bar -->
+  <div id="targetSelectionBar" class="floating-selection-bar" style="display: none;">
+    <div class="floating-selection-content">
+      <div class="floating-text">
+        <span class="material-symbols-rounded">touch_app</span>
+        <span id="targetSelectionText">Click on cards to select them as targets</span>
+      </div>
+      <div class="floating-actions">
+        <button class="md-text-button" style="color: white;" onclick="cancelTargetSelection()">Cancel</button>
+        <button class="md-filled-button" id="confirmTargetBtn" onclick="executeTargetAction()">Confirm Selected</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating Nav Controls -->
+  <div id="actionBarNavControls" class="floating-nav-controls" style="display:none;">
+    <button class="md-text-button" id="extPrevBtn" onclick="extractorPrev()" title="Previous Group">
+      <span class="material-symbols-rounded icon">arrow_back</span> Prev
+    </button>
+    <div class="ext-counter">
+      <span class="ext-counter-cur" id="extractorCur">1</span>
+      <span class="ext-counter-sep">/</span>
+      <span class="ext-counter-tot" id="extractorTot">0</span>
+    </div>
+    <button class="md-filled-button" id="extNextBtn" onclick="extractorNext()" title="Next Group">
+      Next <span class="material-symbols-rounded icon">arrow_forward</span>
+    </button>
+  </div>
+
+  <!-- Modularized JavaScript -->
+  <script src="{{ url_for('static', filename='js/main.js') }}?v=2"></script>
+  <script src="{{ url_for('static', filename='js/ui.js') }}?v=1"></script>
+  <script src="{{ url_for('static', filename='js/cards.js') }}?v=11"></script>
+  <script src="{{ url_for('static', filename='js/parser.js') }}?v=1"></script>
+</body>
+
+</html>

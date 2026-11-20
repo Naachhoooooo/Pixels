@@ -1,0 +1,285 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+Project Pixels: Workflow Pipeline Orchestrator v4.0
+
+Executes the 6-stage memory analysis, cataloging, anomaly detection,
+cryptographic verification, and reporting pipeline end-to-end.
+"""
+
+import os
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+from typing import Optional
+from typing_extensions import Annotated
+import typer
+from rich.console import Console
+
+if sys.stdout.encoding and sys.stdout.encoding.lower() != "utf-8":
+    try:
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    except AttributeError:
+        pass
+
+console = Console(force_terminal=True)
+
+app = typer.Typer(rich_markup_mode="rich", help="[bold cyan]Pixels Pipeline Orchestrator[/bold cyan]")
+
+
+def locate_newest_scan(output_dir: str, start_time: float) -> str:
+    """
+    Locates the newest scan full *.csv file within the output directory.
+    Filters for files modified after the script's start_time, falling back
+    to the latest file overall if none match.
+    """
+    if not os.path.isdir(output_dir):
+        raise FileNotFoundError(f"Output directory does not exist: {output_dir}")
+
+    candidates = []
+    for entry in os.scandir(output_dir):
+        if entry.is_file() and (entry.name.startswith("scan full ") or entry.name.startswith("scan_full_")) and entry.name.endswith(".csv"):
+            mtime = entry.stat().st_mtime
+            candidates.append((mtime, entry.path))
+
+    if not candidates:
+        raise FileNotFoundError(f"No scan full *.csv report files found in: {output_dir}")
+
+    recent_candidates = [c for c in candidates if c[0] >= start_time - 5.0]
+    if recent_candidates:
+        recent_candidates.sort(key=lambda x: x[0], reverse=True)
+        return recent_candidates[0][1]
+
+    candidates.sort(key=lambda x: x[0], reverse=True)
+    return candidates[0][1]
+
+
+def update_triage_state(script_dir: str):
+    """Checks the user's Downloads folder for exported triage states and updates the local copy."""
+    downloads_dir = Path.home() / "Downloads"
+    target_path = Path(script_dir) / "triage_state.json"
+
+    candidates = list(downloads_dir.glob("triage_state*.json"))
+    if not candidates:
+        return
+
+    candidates.sort(key=lambda p: p.stat().st_mtime, reverse=True)
+    newest = candidates[0]
+
+    try:
+        shutil.copy2(newest, target_path)
+        console.print(f"  [bold green]✔[/] Auto-imported updated triage state: [cyan]{newest.name}[/]")
+        for c in candidates:
+            try:
+                c.unlink()
+            except Exception:
+                pass
+    except Exception as e:
+        console.print(f"  [bold yellow]⚠[/] Failed to import triage state from Downloads: {e}")
+
+
+def update_manifest_state(script_dir: str):
+    """Checks the user's Downloads folder for exported manifest and updates the local copy."""
+    downloads_dir = Path.home() / "Downloads"
+    target_path = Path(script_dir) / "manifest.json"
+
+    candidates = list(downloads_dir.glob("manifest*.json"))
+    if not candidates:
+        return
+
+    candidates.sort(key=lambda p: p.stat().st_mtime, reverse=True)
+    newest = candidates[0]
+
+    try:
+        shutil.copy2(newest, target_path)
+        console.print(f"  [bold green]✔[/] Auto-imported updated manifest: [cyan]{newest.name}[/]")
+        for c in candidates:
+            try:
+                c.unlink()
+            except Exception:
+                pass
+    except Exception as e:
+        console.print(f"  [bold yellow]⚠[/] Failed to import manifest from Downloads: {e}")
+
+
+def cleanup_old_reports(output_dir: str):
+    """Deletes previous report files and folders in the output directory."""
+    if not os.path.exists(output_dir):
+        return
+    for entry in os.scandir(output_dir):
+        try:
+            if entry.is_dir() and entry.name.startswith("report generated "):
+                shutil.rmtree(entry.path)
+            elif entry.is_file():
+                name = entry.name
+                if (name.startswith("scan ") or name.startswith("scan_") or
+                    name.startswith("anomaly report") or name.startswith("anomaly_report") or
+                    name.startswith("folder verification") or name.startswith("heatmap") or
+                    name.startswith("folders ") or name.startswith("folders_")):
+                    os.unlink(entry.path)
+        except Exception as e:
+            console.print(f"  [bold yellow]⚠[/] Could not delete {entry.path}: {e}")
+
+
+
+
+
+def run_pipeline(args):
+    start_time = time.time()
+    timestamp_str = time.strftime("%d %b %Y %H%M%S", time.localtime(start_time))
+
+    os.makedirs(args.output_dir, exist_ok=True)
+    cleanup_old_reports(args.output_dir)
+
+    script_dir = os.path.dirname(os.path.abspath(__file__))
+
+    # Header Text
+    console.print(f"[bold cyan]PROJECT PIXELS[/] [dim]│[/] [bold white]Forensic Memory & Anomaly Pipeline[/] [dim]v4.0[/]")
+    console.print(f"[dim]Library Target :[/] [green]{args.scan_dir}[/]")
+    console.print(f"[dim]Reports Output :[/] [cyan]{args.output_dir}[/]")
+
+    # Auto-import triage state and manifest from Downloads
+    update_triage_state(script_dir)
+    update_manifest_state(script_dir)
+
+    if not args.anomaly_report:
+        args.anomaly_report = os.path.join(args.output_dir, f"anomaly report {timestamp_str}.csv")
+
+    scanner_path = os.path.join(script_dir, "metadata_scanner.py")
+    detector_path = os.path.join(script_dir, "anomaly_engine.py")
+    generator_path = os.path.join(script_dir, "html_generator.py")
+    verifier_path = os.path.join(script_dir, "folder_verification.py")
+    heatmap_path = os.path.join(script_dir, "heatmap.py")
+    indexer_path = os.path.join(script_dir, "folder_indexer.py")
+    state_file = os.path.join(script_dir, "triage_state.json")
+
+    # ── Step 1: Media Metadata Scanner ─────────────────────────────
+    t_stage = time.time()
+    console.print("\n[bold cyan]● Step 1/4[/] [bold white]Media Metadata Extraction[/]")
+    scan_cmd = [
+        sys.executable, scanner_path,
+        "--scan-dir", args.scan_dir,
+        "--output-dir", args.output_dir,
+        "--exiftool", args.exiftool,
+    ]
+    if args.workers is not None:
+        scan_cmd.extend(["--workers", str(args.workers)])
+    if args.verbose:
+        scan_cmd.append("-v")
+    else:
+        scan_cmd.append("-q")
+
+    subprocess.run(scan_cmd, shell=False, check=True)
+
+    try:
+        scan_file = locate_newest_scan(args.output_dir, start_time)
+    except Exception as e:
+        console.print(f"  [bold red]✖ Failed to locate scan report: {e}[/]")
+        raise typer.Exit(code=1)
+
+    # ── Step 2: Anomaly Detection ──────────────────────────────────
+    t_stage = time.time()
+    console.print("\n[bold cyan]● Step 2/4[/] [bold white]Forensic Anomaly Detection (E1–E7)[/]")
+    detect_cmd = [
+        sys.executable, detector_path,
+        scan_file,
+        "-o", args.anomaly_report,
+        "--gap-hours", str(args.gap_hours),
+        "--state-file", state_file,
+    ]
+    if args.verbose:
+        detect_cmd.append("-v")
+
+    subprocess.run(detect_cmd, shell=False, check=True)
+
+    # ── Step 3: HTML Analyst Console & Risk Heatmap ─────────────────
+    t_stage = time.time()
+    console.print("\n[bold cyan]● Step 3/4[/] [bold white]Anomalies Report HTML Dashboard[/]")
+    html_out = str(args.anomaly_report).rsplit('.', 1)[0] + ".html"
+    gen_cmd = [
+        sys.executable, generator_path,
+        "-i", args.anomaly_report,
+        "-o", html_out,
+        "--state-file", state_file,
+    ]
+    if not args.verbose:
+        gen_cmd.append("-q")
+
+    subprocess.run(gen_cmd, shell=False, check=True)
+    console.print(f"  [bold green]✔ [/] Anomalies report dashboard generated in [dim]{time.time() - t_stage:.1f}s[/]: [cyan]{Path(html_out).name}[/]")
+
+    t_heatmap = time.time()
+    heatmap_html_out = os.path.join(args.output_dir, f"heatmap {timestamp_str}.html")
+    heatmap_cmd = [
+        sys.executable, heatmap_path,
+        "--scan-file", str(scan_file),
+        "--anomaly-file", str(args.anomaly_report),
+        "-o", heatmap_html_out
+    ]
+    if not args.verbose:
+        heatmap_cmd.append("-q")
+
+    subprocess.run(heatmap_cmd, check=True)
+    console.print(f"  [bold green]✔ [/] Library risk density heatmap generated in [dim]{time.time() - t_heatmap:.1f}s[/]: [cyan]{Path(heatmap_html_out).name}[/]")
+
+    # ── Step 4: Folder Catalog Indexing & Verification ─────────────
+    t_stage = time.time()
+    console.print("\n[bold cyan]● Step 4/4[/] [bold white]Folder Verification[/]")
+    index_cmd = [
+        sys.executable, indexer_path,
+        "--scan-file", str(scan_file),
+        "--output-dir", args.output_dir,
+        "--root-dir", args.scan_dir,
+        "--timestamp", timestamp_str,
+    ]
+    subprocess.run(index_cmd, shell=False, check=True)
+
+    verification_html_out = os.path.join(args.output_dir, f"folder verification {timestamp_str}.html")
+    ver_cmd = [
+        sys.executable, verifier_path,
+        "--scan-dir", args.scan_dir,
+        "-o", verification_html_out,
+        "--manifest", os.path.join(script_dir, "manifest.json")
+    ]
+    if not args.verbose:
+        ver_cmd.append("-q")
+
+    subprocess.run(ver_cmd, shell=False, check=True)
+
+    # ── Pipeline Finalization ───────────────────────────────────────
+    total_elapsed = time.time() - start_time
+    console.print(f"\n[bold green]✔ [/] All pipeline operations finalized successfully in {total_elapsed:.1f}s.\n")
+
+
+@app.command()
+def run(
+    scan_dir: Annotated[str, typer.Option("--scan-dir", metavar="DIR", help="Root directory containing media to scan")] = r"D:\RClone - Active",
+    output_dir: Annotated[str, typer.Option("--output-dir", metavar="DIR", help="Directory to save scan results and reports")] = str(Path(__file__).parent.parent / "reports"),
+    anomaly_report: Annotated[Optional[str], typer.Option("--anomaly-report", metavar="FILE", help="Output path for the CSV anomaly report")] = None,
+    gap_hours: Annotated[float, typer.Option("--gap-hours", metavar="HOURS", help="Hour gap threshold for sequence break detection")] = 4.0,
+    exiftool: Annotated[str, typer.Option("--exiftool", metavar="PATH", help="ExifTool executable name or full path")] = "exiftool",
+    workers: Annotated[Optional[int], typer.Option("--workers", metavar="N", help="Number of concurrent ExifTool processes [dim](default: auto)[/dim]")] = None,
+    verbose: Annotated[bool, typer.Option("--verbose", "-v", help="Enable debug-level logging across all scripts")] = False,
+):
+    """
+    [bold cyan]Pixels Pipeline Orchestrator[/bold cyan]
+
+    Run the full media metadata scan, anomaly detection, and HTML dashboard generation pipeline sequentially.
+    """
+    class _Args:
+        pass
+    args = _Args()
+    args.scan_dir = scan_dir
+    args.output_dir = output_dir
+    args.anomaly_report = anomaly_report
+    args.gap_hours = gap_hours
+    args.exiftool = exiftool
+    args.workers = workers
+    args.verbose = verbose
+    run_pipeline(args)
+
+
+if __name__ == "__main__":
+    app()

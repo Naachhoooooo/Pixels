@@ -1,0 +1,62 @@
+# ==============================================================================
+# PROJECT PIXELS — .gitignore
+# ==============================================================================
+
+# Compiled Executables & Large Binaries (keep repo lightweight; use releases for builds)
+*.exe
+*.dll
+*.so
+*.dylib
+*.bin
+
+# Anomaly & Folderizer Image Thumbnail Caches (18,000+ files)
+cache/
+*/cache/
+.cache/
+
+# Generated Scan & Verification Reports (HTML, CSV, TXT exports)
+reports/
+*/reports/
+*.csv
+*.part
+
+# Large Verification Manifests
+engine/manifest.json
+
+# Environment Variables & Secrets
+.env
+.env.*
+*.env
+*.pem
+*.key
+
+# Session, Daemon & Operational Logs
+logs/
+*/logs/
+*.log
+*.jsonl
+
+# Python Caches & Build Artifacts
+__pycache__/
+*/__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+
+# Staging & Exports Dumps
+exports/
+*/exports/
+
+# Sibling Project Files (Cloudflare Worker file from Lumiere)
+lumiere_bot.js
+
+# OS & Editor Metadata
+.DS_Store
+Thumbs.db
+ehthumbs.db
+desktop.ini
+.vscode/
+.idea/

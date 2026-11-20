@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Project Pixels - Heat Map</title>
+  <style>
+    __STYLE_CSS__
+  </style>
+</head>
+<body>
+  <!-- Top-Right Floating Theme Toggle Button -->
+  <button class="theme-toggle-btn glass" id="theme-toggle" title="Switch to Light theme">
+    <span id="theme-icon" style="display: flex; align-items: center;">
+      <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="5"></circle>
+        <path stroke-linecap="round" d="M12 1v2m0 18v2M4.22 4.22l1.42 1.42m12.72 12.72l1.42 1.42M1 12h2m18 0h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"></path>
+      </svg>
+    </span>
+    <span id="theme-text" style="font-weight: 500;">Light</span>
+  </button>
+
+  <main class="main-content">
+    <div class="engine-header" style="margin-bottom: 24px; text-align: center;">
+      <h2 style="font-size: 32px; color: var(--text-hi); margin-bottom: 8px;">Project Pixels <span style="opacity:0.7; font-weight:normal; font-size:0.8em">| Heatmap</span></h2>
+      <p class="engine-desc" style="font-size: 15px;">Scanned <b>__TOTAL_FILES__</b> files across <b>__TOTAL_FOLDERS__</b> folders</p>
+    </div>
+
+    <!-- Engine Filter Pill Bar -->
+    <div class="engine-filter-bar-wrapper">
+      <div class="engine-filter-bar glass">
+        __ENGINE_PILLS_HTML__
+      </div>
+    </div>
+
+    <div class="dashboard-grid" style="grid-template-columns: repeat(4, 1fr); margin-bottom: 24px;">
+        <div class="stat-card glass primary">
+          <div class="stat-value" id="stat-total-anomalies">__TOTAL_ANOMALIES__</div>
+          <div class="stat-label">Total Anomalies</div>
+        </div>
+        <div class="stat-card glass danger" style="position: relative;">
+          <div class="pulse-indicator" id="pulse-indicator" style="display: __PULSE_DISPLAY__;"></div>
+          <div class="stat-value" id="stat-critical-anomalies">__CRITICAL_ANOMALIES__</div>
+          <div class="stat-label">Critical (High)</div>
+        </div>
+        <div class="stat-card glass warning">
+          <div class="stat-value" id="stat-folders-affected">__FOLDERS_AFFECTED__</div>
+          <div class="stat-label">Folders Affected</div>
+        </div>
+        <div class="stat-card glass pending">
+          <div class="stat-value" id="stat-total-risk">__TOTAL_RISK__</div>
+          <div class="stat-label">Total Risk Score</div>
+        </div>
+    </div>
+
+    <div class="dashboard-grid">
+        <div class="glass-panel card full-width" style="display: flex; flex-direction: column;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+              <h3 style="margin: 0; font-size: 14px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-mid);">Folder Risk Heatmap</h3>
+              <div style="font-size: 12.5px; color: var(--text-dim); display: flex; align-items: center; gap: 6px;">
+                Filter: <span id="active-engine-badge" style="color: var(--text-hi); font-weight: 600;">All Engines</span>
+              </div>
+            </div>
+            <div class="chart-container tall" style="flex: 1;">
+                __TREE_HTML__
+            </div>
+        </div>
+    </div>
+  </main>
+
+  <script id="engineData" type="application/json">
+__ENGINE_DATA_JSON__
+  </script>
+
+  <script>
+    (function () {
+      const rawData = document.getElementById("engineData")?.textContent;
+      if (!rawData) return;
+      let engineData = {};
+      try {
+        engineData = JSON.parse(rawData);
+      } catch (e) {
+        console.error("Failed to parse engine data:", e);
+        return;
+      }
+      window.ENGINE_DATA = engineData;
+
+      window.CURRENT_ENGINE = "all";
+
+      window.switchEngine = function (engineKey) {
+        window.CURRENT_ENGINE = engineKey;
+        const data = engineData[engineKey];
+        if (!data) return;
+
+        // 1. Update button active states
+        document.querySelectorAll(".engine-filter-btn").forEach((btn) => {
+          btn.classList.toggle("active", btn.dataset.engine === engineKey);
+        });
+
+        // 2. Update stat cards
+        const totalAnomEl = document.getElementById("stat-total-anomalies");
+        const critEl = document.getElementById("stat-critical-anomalies");
+        const foldersEl = document.getElementById("stat-folders-affected");
+        const riskEl = document.getElementById("stat-total-risk");
+        const pulseEl = document.getElementById("pulse-indicator");
+        const activeBadgeEl = document.getElementById("active-engine-badge");
+
+        if (totalAnomEl) totalAnomEl.textContent = Number(data.total_anomalies).toLocaleString();
+        if (critEl) critEl.textContent = Number(data.critical_high).toLocaleString();
+        if (foldersEl) foldersEl.textContent = Number(data.folders_affected).toLocaleString();
+        if (riskEl) riskEl.textContent = Number(data.total_risk).toLocaleString();
+        if (pulseEl) pulseEl.style.display = data.critical_high > 0 ? "block" : "none";
+        if (activeBadgeEl) activeBadgeEl.textContent = data.label || engineKey;
+
+        // 3. Update Treemap via Plotly.react
+        const plotEl = document.getElementById("heatmap-plot");
+        if (plotEl && window.Plotly) {
+          const isLight = document.documentElement.getAttribute("data-theme") === "light";
+          const trace = {
+            type: "treemap",
+            ids: data.ids,
+            labels: data.labels,
+            parents: data.parents,
+            values: data.values,
+            customdata: data.customdata,
+            branchvalues: "total",
+            marker: {
+              colors: data.values,
+              colorscale: [
+                [0, "#4285F4"],
+                [0.5, "#FBBC05"],
+                [1.0, "#EA4335"],
+              ],
+              cmin: 0,
+              cmax: data.max_val || 10,
+              line: {
+                width: 1.5,
+                color: isLight ? "rgba(255, 255, 255, 0.9)" : "rgba(10, 13, 18, 0.85)",
+              },
+              colorbar: {
+                title: { text: "Severity Density", font: { color: isLight ? "#0f172a" : "#f8fafc", family: "Inter, sans-serif" } },
+                tickfont: { color: isLight ? "#475569" : "rgba(255,255,255,0.7)", family: "Inter, sans-serif" },
+              },
+            },
+            textinfo: "label",
+            textfont: {
+              family: "Inter, sans-serif",
+            },
+            hoverlabel: {
+              bgcolor: isLight ? "#ffffff" : "#181d27",
+              bordercolor: isLight ? "rgba(0, 0, 0, 0.12)" : "rgba(255, 255, 255, 0.2)",
+              font: { color: isLight ? "#0f172a" : "#f8fafc", family: "Inter, sans-serif", size: 12 },
+            },
+            hovertemplate:
+              "<b>%{customdata[0]}</b><br>" +
+              "Total Anomalies: %{customdata[4]}<br>" +
+              "Risk Score (Size): %{value}<br>" +
+              "Density (Color): %{color:.1f}/10<br>" +
+              "High: %{customdata[1]} | Medium: %{customdata[2]} | Low: %{customdata[3]}<extra></extra>",
+            pathbar: {
+              visible: true,
+              textfont: { color: isLight ? "#0f172a" : "#f8fafc", family: "Inter, sans-serif", size: 13 },
+            },
+          };
+
+          const layout = {
+            margin: { t: 10, l: 10, r: 10, b: 10 },
+            paper_bgcolor: "rgba(0,0,0,0)",
+            plot_bgcolor: "rgba(0,0,0,0)",
+            font: { color: isLight ? "#0f172a" : "rgba(255,255,255,0.75)", family: "Inter, sans-serif" },
+            autosize: true,
+          };
+
+          Plotly.react(plotEl, [trace], layout);
+        } else if (!window.Plotly) {
+          setTimeout(() => window.switchEngine(engineKey), 100);
+        }
+      };
+
+      document.addEventListener("DOMContentLoaded", () => {
+        const buttons = Array.from(document.querySelectorAll(".engine-filter-btn"));
+
+        buttons.forEach((btn) => {
+          btn.addEventListener("click", () => {
+            window.switchEngine(btn.dataset.engine);
+          });
+        });
+
+        // Keyboard arrow navigation: ArrowLeft (Previous Engine) and ArrowRight (Next Engine)
+        document.addEventListener("keydown", (e) => {
+          const tag = document.activeElement ? document.activeElement.tagName.toLowerCase() : "";
+          if (tag === "input" || tag === "textarea" || document.activeElement?.isContentEditable) {
+            return;
+          }
+
+          if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+            if (buttons.length <= 1) return;
+            const activeIdx = buttons.findIndex((btn) => btn.classList.contains("active"));
+            const cur = activeIdx >= 0 ? activeIdx : 0;
+            let targetIdx;
+
+            if (e.key === "ArrowRight") {
+              targetIdx = (cur + 1) % buttons.length;
+            } else {
+              targetIdx = (cur - 1 + buttons.length) % buttons.length;
+            }
+
+            e.preventDefault();
+            const targetBtn = buttons[targetIdx];
+            if (targetBtn) {
+              targetBtn.focus();
+              window.switchEngine(targetBtn.dataset.engine);
+            }
+          }
+        });
+
+        // Theme Toggle Handler
+        const themeBtn = document.getElementById("theme-toggle");
+        function updateThemeUI(light) {
+          const textEl = document.getElementById("theme-text");
+          const iconEl = document.getElementById("theme-icon");
+          if (textEl) textEl.textContent = light ? "Dark" : "Light";
+          if (themeBtn) {
+            themeBtn.title = light ? "Switch to Dark theme" : "Switch to Light theme";
+          }
+          if (iconEl) {
+            iconEl.innerHTML = light
+              ? `<svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>`
+              : `<svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"></circle><path stroke-linecap="round" d="M12 1v2m0 18v2M4.22 4.22l1.42 1.42m12.72 12.72l1.42 1.42M1 12h2m18 0h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"></path></svg>`;
+          }
+        }
+
+        // Restore saved theme preference
+        const savedTheme = localStorage.getItem("pixels-theme");
+        if (savedTheme === "light") {
+          document.documentElement.setAttribute("data-theme", "light");
+          updateThemeUI(true);
+
+          // Once Plotly finishes rendering initial chart, sync light mode formatting
+          const syncLightTreemap = () => {
+            const plotEl = document.getElementById("heatmap-plot");
+            if (plotEl && window.Plotly && plotEl.data && plotEl.data.length > 0) {
+              window.switchEngine(window.CURRENT_ENGINE || "all");
+            } else {
+              setTimeout(syncLightTreemap, 80);
+            }
+          };
+          syncLightTreemap();
+        }
+
+        if (themeBtn) {
+          themeBtn.addEventListener("click", () => {
+            const isLight = document.documentElement.getAttribute("data-theme") === "light";
+            const nextIsLight = !isLight;
+            document.documentElement.setAttribute("data-theme", nextIsLight ? "light" : "dark");
+            localStorage.setItem("pixels-theme", nextIsLight ? "light" : "dark");
+            updateThemeUI(nextIsLight);
+
+            // Re-render treemap with updated theme font colors
+            if (typeof window.switchEngine === "function" && window.CURRENT_ENGINE) {
+              window.switchEngine(window.CURRENT_ENGINE);
+            }
+          });
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

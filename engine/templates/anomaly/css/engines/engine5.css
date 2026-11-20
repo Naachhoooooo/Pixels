@@ -1,0 +1,34 @@
+/* === Engine 5: Metadata Integrity Styles === */
+/* ==========================================================================
+   Engine 5 Metadata Integrity & Batch Export Styles
+   ========================================================================== */
+
+.batch-verdict-box {
+  background: rgba(255, 165, 2, 0.06) !important;
+  border-color: rgba(255, 165, 2, 0.28) !important;
+  border-left: 3px solid #ffa502 !important;
+}
+
+.batch-count-badge {
+  background: rgba(255, 165, 2, 0.15) !important;
+  color: #ffa502 !important;
+  border-color: rgba(255, 165, 2, 0.35) !important;
+}
+
+.batch-seq-badge {
+  border-color: rgba(255, 165, 2, 0.3) !important;
+  color: #ffa502 !important;
+  background: rgba(255, 165, 2, 0.08) !important;
+}
+
+.batch-count-status {
+  font-size: 11px;
+  font-weight: 700;
+  color: #ffa502;
+  font-family: var(--mono);
+}
+
+.e5-tri-date-bar {
+  border-color: rgba(255, 107, 129, 0.3) !important;
+}
+

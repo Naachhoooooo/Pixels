@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Metadata Manipulation</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preload"
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@400;500;600;700&family=Roboto+Mono:wght@400;500&display=swap"
+        as="style" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript>
+        <link rel="stylesheet"
+            href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@400;500;600;700&family=Roboto+Mono:wght@400;500&display=swap">
+    </noscript>
+
+    <link rel="preload"
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap"
+        as="style" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript>
+        <link rel="stylesheet"
+            href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap">
+    </noscript>
+    <link rel="stylesheet" href="style.css">
+    <!-- CSS for Hover Thumbnails -->
+    <style>
+        .thumb-container {
+            position: relative;
+            width: 56px;
+            height: 56px;
+            margin: 0 auto;
+        }
+
+        .lazy-thumb {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: var(--radius-xs, 8px);
+            background: #222;
+            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            z-index: 1;
+            position: relative;
+        }
+
+        .lazy-thumb:hover {
+            cursor: pointer;
+            opacity: 0.8;
+            border: 1px solid var(--md-primary);
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- ═══ Top App Bar ═══ -->
+    <header class="top-bar">
+        <div class="top-bar-leading">
+            <img src="logo-white.png" alt="Pixels Logo" class="brand-logo dark-theme-logo">
+            <img src="logo-black.png" alt="Pixels Logo" class="brand-logo light-theme-logo">
+            <span class="app-title">Metadata Manipulation</span>
+        </div>
+        <div class="top-bar-trailing">
+            <button class="btn-filled btn-success" id="btn-test-random" title="Load random folder"
+                style="font-weight: 600;">
+                <span class="material-symbols-rounded" style="font-variation-settings: 'FILL' 1;">science</span> Test
+            </button>
+            <button class="btn-text" id="btn-clear-all" title="Clear all tabs">
+                Clear
+            </button>
+            <div class="status-pill" id="exiftool-status">
+                <span class="material-symbols-rounded">hourglass_empty</span>
+                <span id="exiftool-status-text">Checking…</span>
+            </div>
+            <button class="icon-btn" id="btn-theme-toggle" title="Toggle theme">
+                <span class="material-symbols-rounded" id="theme-icon">light_mode</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- ═══ Tab Bar ═══ -->
+    <nav class="tab-bar" id="tab-bar">
+        <button class="tab active" data-tab="verify" id="tab-verify">
+            <span class="material-symbols-rounded tab-icon">folder_open</span>
+            <span class="tab-label">Verification</span>
+            <div class="tab-indicator"></div>
+        </button>
+        <button class="tab" data-tab="writer" id="tab-writer">
+            <span class="material-symbols-rounded tab-icon">edit_note</span>
+            <span class="tab-label">Write</span>
+            <div class="tab-indicator"></div>
+        </button>
+        <button class="tab" data-tab="sync" id="tab-sync">
+            <span class="material-symbols-rounded tab-icon">sync_alt</span>
+            <span class="tab-label">Sync</span>
+            <div class="tab-indicator"></div>
+        </button>
+    </nav>
+
+    <!-- ═══ Main Surface ═══ -->
+    <main class="surface">
+
+        <!-- ─── Panel: Verify ─── -->
+        <section class="panel active" id="panel-verify">
+            <div class="panel-head">
+                <h1>Verification</h1>
+                <p>Scan a folder to detect files with missing or zeroed EXIF dates.</p>
+            </div>
+            <div class="input-group" style="margin-bottom: 16px;">
+                <button class="btn-tonal" id="btn-direct-verify" title="Direct Verify Folder" style="padding: 0 16px;">
+                    <span class="material-symbols-rounded" style="margin-right: 6px;">fact_check</span>
+                    Verify Folder
+                </button>
+                <div style="flex: 1;"></div>
+                <button class="btn-tonal" id="btn-verify-json" title="Copy metadata to clipboard for AI debugging"
+                    style="padding: 0 16px; margin-left: 8px;">
+                    <span class="material-symbols-rounded" style="margin-right: 6px;">data_object</span>
+                    Metadata
+                </button>
+                <button class="btn-tonal" id="btn-contact-sheet" title="Generte Contact Sheet"
+                    style="padding: 0 16px; margin-left: 8px;">
+                    <span class="material-symbols-rounded" style="margin-right: 6px;">grid_view</span>
+                    Contact Sheet
+                </button>
+                <label
+                    style="display: flex; align-items: center; gap: 6px; margin-left: 12px; height: 40px; font-size: 13px; color: var(--md-on-surface-variant); cursor: pointer;">
+                    <input type="checkbox" id="check-ai-prompt" checked> Include AI Prompt
+                </label>
+            </div>
+
+            <div class="input-group">
+                <div class="text-field" id="field-verify-folder">
+                    <input type="text" id="input-verify-folder" placeholder=" " autocomplete="off" spellcheck="false"
+                        title="Leave empty and click Scan to auto-paste clipboard">
+                    <label for="input-verify-folder">Folder path</label>
+                    <span class="material-symbols-rounded field-icon">folder</span>
+                </div>
+                <button class="btn-filled" id="btn-verify">
+                    Scan
+                </button>
+                <button class="btn-text" id="btn-verify-clear" title="Clear form">
+                    Clear
+                </button>
+            </div>
+
+
+
+            <!-- Progress -->
+            <div class="linear-progress" id="verify-progress" style="display:none;">
+                <div class="progress-track">
+                    <div class="progress-indicator"></div>
+                </div>
+            </div>
+
+            <!-- Empty state -->
+            <div class="empty-state" id="verify-empty">
+                <span class="material-symbols-rounded empty-icon">photo_library</span>
+                <p class="empty-title">No folder scanned</p>
+                <p class="empty-sub">Paste a folder path and scan to see results</p>
+            </div>
+
+            <!-- Results -->
+            <div class="results" id="verify-results" style="display:none;">
+                <div class="results-header" id="verify-results-header"
+                    style="display: flex; flex-direction: column; gap: 12px;">
+                    <div
+                        style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
+                        <div class="filter-chips">
+                            <button class="filter-chip filter-chip-all active" data-filter="all">
+                                All <span id="chip-total"
+                                    style="opacity: 0.7; margin-left: 6px; font-weight: 600;">0</span>
+                            </button>
+                            <button class="filter-chip filter-chip-ok" data-filter="ok">
+                                <span class="material-symbols-rounded">check_circle</span>
+                                Has date <span id="chip-ok"
+                                    style="opacity: 0.7; margin-left: 6px; font-weight: 600;">0</span>
+                            </button>
+                            <button class="filter-chip filter-chip-warning" data-filter="zero" id="chip-zero"
+                                style="display:none;">
+                                <span class="material-symbols-rounded">warning</span>
+                                Zero date <span id="chip-zero-count"
+                                    style="opacity: 0.7; margin-left: 6px; font-weight: 600;">0</span>
+                            </button>
+                            <button class="filter-chip filter-chip-error" data-filter="missing">
+                                <span class="material-symbols-rounded">error</span>
+                                Missing <span id="chip-missing"
+                                    style="opacity: 0.7; margin-left: 6px; font-weight: 600;">0</span>
+                            </button>
+                        </div>
+
+                        <!-- Timeline as a premium pill -->
+                        <div class="timeline-pill" id="verify-timeline" style="display:none;">
+                            <span class="material-symbols-rounded timeline-icon">calendar_month</span>
+                            <span id="timeline-text" style="display:flex; align-items:center; gap:8px;"></span>
+                        </div>
+                    </div>
+
+                    <!-- New Dates Area -->
+                    <div id="date-filters-area" style="display:none; align-items: center; gap: 12px; flex-wrap: wrap;">
+                        <div class="filter-chips" id="date-filters" style="flex-wrap: wrap; row-gap: 8px;">
+                            <!-- Dynamic chips here -->
+                        </div>
+                    </div>
+                </div>
+                <div class="table-container">
+                    <table class="md-table" id="verify-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 32px;"></th>
+                                <th style="width: 80px;"></th>
+                                <th>Filename</th>
+                                <th>EXIF Date</th>
+                                <th>Real World Time</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody id="verify-table-body"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ─── Panel: Writer ─── -->
+        <section class="panel" id="panel-writer">
+            <div class="panel-head">
+                <h1>Read &amp; write</h1>
+                <p>Inspect EXIF dates on a file, or overwrite them with a new value.</p>
+            </div>
+
+            <!-- Read -->
+            <div class="input-group">
+                <div class="text-field" id="field-writer-path">
+                    <input type="text" id="input-writer-path" placeholder=" " autocomplete="off" spellcheck="false">
+                    <label for="input-writer-path">File path</label>
+                    <span class="material-symbols-rounded field-icon">description</span>
+                </div>
+                <button class="btn-tonal" id="btn-read">
+                    <span class="material-symbols-rounded">visibility</span>
+                    Read
+                </button>
+                <button class="btn-text" id="btn-writer-clear" title="Clear form">
+                    Clear
+                </button>
+            </div>
+
+            <!-- Read result card -->
+            <!-- Read result card -->
+            <div class="card" id="writer-read-card" style="display:none; padding-top: 24px;">
+                <div class="kv-list">
+                    <div class="kv" style="padding-bottom: 16px; justify-content: flex-start; gap: 16px;">
+                        <span class="kv-key">File</span>
+                        <div style="display:flex; align-items:center; gap:8px;">
+                            <span class="kv-val" id="w-filename" style="word-break: break-all;"></span>
+                            <span class="badge" id="w-filetype-badge" style="display:none;"></span>
+                            <button class="btn-tonal" id="btn-copy-filename"
+                                style="padding: 2px 8px; font-size: 12px; height: 24px; border-radius: 4px;">Copy</button>
+                            <button class="btn-tonal" id="btn-copy-filepath"
+                                style="padding: 2px 8px; font-size: 12px; height: 24px; border-radius: 4px;">Path</button>
+                        </div>
+                    </div>
+
+                    <div id="w-ext-camera-row" class="kv" style="display:none;"><span class="kv-key">Camera</span><span
+                            class="kv-val" id="w-camera"></span></div>
+                    <div id="w-ext-video-row" class="kv" style="display:none;"><span class="kv-key">Video
+                            info</span><span class="kv-val" id="w-video-info"></span></div>
+                    <div id="w-ext-location-row" class="kv" style="display:none;">
+                        <span class="kv-key">Location</span>
+                        <div style="display:flex; align-items:center; gap:6px;">
+                            <span class="kv-val mono" id="w-location" style="font-size:13px;"></span>
+                            <button class="btn-icon" id="btn-copy-gps" title="Copy coordinates"
+                                style="width:24px; height:24px;">
+                                <span class="material-symbols-rounded" style="font-size:14px;">content_copy</span>
+                            </button>
+                            <button class="btn-icon" id="btn-maps-gps" title="Open in Google Maps"
+                                style="width:24px; height:24px;">
+                                <span class="material-symbols-rounded" style="font-size:14px;">map</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div style="display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; margin-bottom: 8px;">
+                    <button class="btn-tonal" id="btn-rename-from-exif"
+                        style="flex: 1 1 auto; min-height: 48px; height: auto; padding: 12px 16px; white-space: normal; word-break: break-all;"
+                        title="Rename ignoring extra tags">
+                        <span class="material-symbols-rounded">drive_file_rename_outline</span>
+                        <span id="btn-rename-text">Rename (Clean)</span>
+                    </button>
+                    <button class="btn-tonal" id="btn-rename-preserve"
+                        style="flex: 1 1 auto; min-height: 48px; height: auto; padding: 12px 16px; white-space: normal; word-break: break-all;"
+                        title="Rename and keep PXL/MP/etc tags">
+                        <span class="material-symbols-rounded">edit_attributes</span>
+                        <span id="btn-rename-preserve-text">Rename (Keep Tags)</span>
+                    </button>
+                </div>
+                <div style="display:none;">
+                    <div class="tag-grid" id="w-all-tags"></div>
+                </div>
+            </div>
+
+            <!-- Write form card -->
+            <div class="card" id="writer-write-card" style="display:none;">
+                <div class="card-head">
+                    <span class="material-symbols-rounded card-head-icon">edit_calendar</span>
+                    <h3>Write new date</h3>
+                </div>
+                <div class="input-group">
+                    <div class="text-field">
+                        <input type="text" id="input-write-date" placeholder=" " autocomplete="off" spellcheck="false"
+                            maxlength="19">
+                        <label for="input-write-date">New date</label>
+                        <span class="material-symbols-rounded field-icon">calendar_month</span>
+                    </div>
+                    <button class="btn-tonal" id="btn-extract-filename" title="Extract from filename">
+                        <span class="material-symbols-rounded">text_fields</span>
+                    </button>
+                    <button class="btn-filled btn-warning" id="btn-write">
+                        <span class="material-symbols-rounded">edit</span>
+                        Write
+                    </button>
+                </div>
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <span class="supporting-text">Format: YYYY:MM:DD HH:MM:SS</span>
+                    <span id="w-write-preview"
+                        style="font-family:var(--font-mono); font-size:13px; color:var(--md-primary); font-weight:500;"></span>
+                </div>
+            </div>
+
+            <!-- Write result -->
+            <div class="card card-result" id="writer-result-card" style="display:none;">
+                <div class="diff-block">
+                    <div class="diff-side diff-before">
+                        <span class="diff-label">Before</span>
+                        <span class="diff-val" id="w-before"></span>
+                    </div>
+                    <span class="material-symbols-rounded diff-arrow">arrow_forward</span>
+                    <div class="diff-side diff-after">
+                        <span class="diff-label">After</span>
+                        <span class="diff-val" id="w-after"></span>
+                    </div>
+                </div>
+                <div class="result-badge" id="w-badge"></div>
+            </div>
+        </section>
+
+        <!-- ─── Panel: Sync ─── -->
+        <section class="panel" id="panel-sync">
+            <div class="panel-head">
+                <h1>Sync dates</h1>
+                <p>Copy the EXIF date from one file to another. Handles Image ↔ Video UTC conversion automatically.</p>
+            </div>
+
+            <div class="sync-fields">
+                <div class="sync-side">
+                    <div class="text-field">
+                        <input type="text" id="input-sync-source" placeholder=" " autocomplete="off" spellcheck="false">
+                        <label for="input-sync-source">Source file path</label>
+                        <span class="material-symbols-rounded field-icon">upload_file</span>
+                    </div>
+                    <!-- Live EXIF preview card for source -->
+                    <div class="sync-preview-card" id="sync-src-preview">
+                        <div class="sync-preview-skeleton" id="sync-src-skeleton">Loading EXIF data...</div>
+                        <div class="sync-preview-content" id="sync-src-content">
+                            <img id="sync-src-img"
+                                style="display:none; width:100%; height:140px; object-fit:cover; border-radius:8px; margin-bottom:12px; background:#111;">
+                            <div class="sync-preview-file">
+                                <span class="material-symbols-rounded sync-preview-file-icon">insert_drive_file</span>
+                                <span class="sync-preview-filename" id="sync-src-filename"></span>
+                                <span class="badge badge-success sync-preview-badge" id="sync-src-badge"></span>
+                            </div>
+                            <div class="sync-preview-date-row">
+                                <span class="material-symbols-rounded sync-preview-date-icon">calendar_today</span>
+                                <div>
+                                    <div class="sync-preview-raw" id="sync-src-date"></div>
+                                    <div class="sync-preview-human" id="sync-src-real-date"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="sync-arrow-col">
+                    <span class="material-symbols-rounded sync-arrow">arrow_forward</span>
+                </div>
+
+                <div class="sync-side">
+                    <div class="text-field">
+                        <input type="text" id="input-sync-target" placeholder=" " autocomplete="off" spellcheck="false">
+                        <label for="input-sync-target">Target file path</label>
+                        <span class="material-symbols-rounded field-icon">file_copy</span>
+                    </div>
+                    <!-- Live EXIF preview card for target -->
+                    <div class="sync-preview-card" id="sync-tgt-preview">
+                        <div class="sync-preview-skeleton" id="sync-tgt-skeleton">Loading EXIF data...</div>
+                        <div class="sync-preview-content" id="sync-tgt-content">
+                            <img id="sync-tgt-img"
+                                style="display:none; width:100%; height:140px; object-fit:cover; border-radius:8px; margin-bottom:12px; background:#111;">
+                            <div class="sync-preview-file">
+                                <span class="material-symbols-rounded sync-preview-file-icon">insert_drive_file</span>
+                                <span class="sync-preview-filename" id="sync-tgt-filename"></span>
+                                <span class="badge badge-success sync-preview-badge" id="sync-tgt-badge"></span>
+                            </div>
+                            <div class="sync-preview-date-row">
+                                <span class="material-symbols-rounded sync-preview-date-icon">calendar_today</span>
+                                <div>
+                                    <div class="sync-preview-raw" id="sync-tgt-date"></div>
+                                    <div class="sync-preview-human" id="sync-tgt-real-date"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div style="display: flex; gap: 12px; margin-top: 16px;">
+                <button class="btn-filled" id="btn-sync"
+                    style="flex: 1; height: 48px; border-radius: var(--radius-full);">
+                    <span class="material-symbols-rounded">sync</span>
+                    Sync metadata
+                </button>
+                <button class="btn-text" id="btn-sync-clear" title="Clear form">
+                    Clear
+                </button>
+            </div>
+
+            <!-- Sync result -->
+            <div class="card card-result" id="sync-result-card" style="display:none;">
+                <div class="kv-list">
+                    <div class="kv"><span class="kv-key">Mode</span><span class="kv-val" id="sync-mode"></span></div>
+                </div>
+                <div class="diff-block">
+                    <div class="diff-side diff-before"
+                        style="background:var(--md-error-container); color:var(--md-error);">
+                        <span class="diff-label">Target before</span>
+                        <span class="diff-val" id="s-before"></span>
+                    </div>
+                    <span class="material-symbols-rounded diff-arrow">arrow_forward</span>
+                    <div class="diff-side diff-after"
+                        style="background:var(--md-success-container); color:var(--md-success);">
+                        <span class="diff-label">Target after</span>
+                        <span class="diff-val" id="s-after"></span>
+                    </div>
+                </div>
+                <div class="result-badge" id="s-badge" style="margin-top:16px;"></div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ═══ Snackbar ═══ -->
+    <div class="snackbar-container" id="snackbar-container"></div>
+
+    <!-- ═══ Scrim + Progress ═══ -->
+    <div class="scrim" id="scrim" style="display:none;">
+        <div class="scrim-content">
+            <div class="circular-progress"></div>
+            <span class="scrim-text" id="scrim-text">Processing…</span>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+
+</html>

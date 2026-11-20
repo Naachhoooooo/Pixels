@@ -1,0 +1,325 @@
+/* ---------- Layout ---------- */
+
+.sidebar {
+  position: relative;
+  width: 280px;
+  background: var(--sidebar);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  z-index: 100;
+  transition: width 0.3s ease;
+}
+
+.sidebar-header {
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--border-soft);
+  flex-shrink: 0;
+  height: 64px;
+  box-sizing: border-box;
+}
+
+#sidebar-toggle:hover {
+  background: var(--panel-alt);
+  border-color: var(--border-soft);
+  color: var(--text-hi);
+}
+
+.sidebar-header h1 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-hi);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sidebar-header h1 .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 10px var(--accent);
+}
+
+.nav-menu {
+  flex: 1;
+  padding: 16px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 0;
+}
+
+/* Collapsed sidebar */
+.sidebar.collapsed {
+  width: 68px;
+}
+
+.sidebar.collapsed #sidebar-title {
+  display: none;
+}
+
+.sidebar.collapsed .sidebar-header {
+  padding: 14px 16px;
+  justify-content: flex-start !important;
+}
+
+.sidebar.collapsed .nav-menu {
+  padding: 16px 8px;
+}
+
+.sidebar.collapsed .nav-item {
+  justify-content: center;
+  padding: 10px 0;
+}
+
+.sidebar.collapsed .nav-item .nav-label {
+  display: none;
+}
+
+.sidebar.collapsed .nav-item .nav-progress-bg {
+  display: none;
+}
+
+.sidebar.collapsed .nav-item .nav-badge {
+  display: none !important;
+}
+
+.sidebar.collapsed .nav-item.active {
+  background: rgba(59, 130, 246, 0.15);
+  border-radius: var(--radius-sm);
+  border-left: none;
+}
+
+.sidebar.collapsed .sidebar-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+  padding: 16px 8px;
+}
+
+.sidebar.collapsed .sidebar-footer .btn-text {
+  display: none;
+}
+
+.sidebar.collapsed .sidebar-footer .btn {
+  justify-content: center !important;
+}
+
+.sidebar.collapsed .sidebar-footer .btn > div {
+  justify-content: center !important;
+}
+
+.sidebar.collapsed .sidebar-strategy,
+.sidebar.collapsed .sidebar-progress-section {
+  display: none;
+}
+
+.sidebar.collapsed .help-popover {
+  left: 74px;
+  bottom: 20px;
+  width: max-content;
+  min-width: 360px;
+  max-width: min(520px, calc(100vw - 32px));
+}
+
+.sidebar.collapsed .sidebar-footer kbd {
+  display: none;
+}
+
+/* Nav items */
+.nav-item {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  color: var(--text-mid);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  border: 1px solid transparent;
+  border-left: 3px solid transparent;
+  user-select: none;
+}
+
+.nav-item:hover {
+  background: var(--panel-alt);
+  color: var(--text-hi);
+}
+
+.nav-item.active {
+  background: linear-gradient(
+    90deg,
+    rgba(59, 130, 246, 0.1) 0%,
+    transparent 100%
+  );
+  color: var(--text-hi);
+  font-weight: 500;
+  border-left: 3px solid var(--accent);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+}
+
+.nav-progress-bg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  background: rgba(46, 160, 67, 0.15);
+  border-right: 2px solid rgba(46, 160, 67, 0.5);
+  transition: width 0.4s ease;
+  z-index: 0;
+}
+
+.nav-item .nav-label {
+  position: relative;
+  z-index: 1;
+  font-weight: 500;
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.engine-icon {
+  width: 20px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 700;
+  font-family: var(--mono);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border-soft);
+  border-radius: 4px;
+  flex-shrink: 0;
+  color: var(--text-hi);
+  transition: all 0.2s;
+  position: relative;
+  z-index: 1;
+}
+
+.nav-item:hover .engine-icon {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.nav-item.active .engine-icon {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+.nav-item .nav-badge {
+  position: relative;
+  z-index: 1;
+  background: rgba(255, 255, 255, 0.05);
+  padding: 2px 0;
+  width: 44px;
+  min-width: 44px;
+  max-width: 44px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  font-family: var(--mono);
+  margin-left: auto;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.sidebar-footer {
+  padding: 16px;
+  border-top: 1px solid var(--border-soft);
+}
+
+.btn {
+  background: var(--panel-alt);
+  color: var(--text-hi);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-family: var(--sans);
+  transition: all 0.2s;
+}
+
+.btn:hover {
+  background: var(--border-soft);
+  border-color: var(--border);
+}
+
+.btn:active {
+  transform: scale(0.96);
+}
+
+.main-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+}
+
+@keyframes fadeInSlide {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.view-section {
+  display: none;
+  flex-direction: column;
+  height: 100%;
+  padding: 30px;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.view-section.active {
+  display: flex;
+  animation: fadeInSlide 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.engine-header {
+  margin-bottom: 24px;
+}
+
+.engine-header h2 {
+  margin: 0 0 8px 0;
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--text-hi);
+}
+
+.engine-header .engine-desc {
+  margin: 0;
+  color: var(--text-mid);
+  font-size: 14px;
+}
+
+.engine-header .engine-parallel {
+  margin: 4px 0 0 0;
+  font-family: var(--mono);
+  color: var(--text-dim);
+}

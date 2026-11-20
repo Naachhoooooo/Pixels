@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Folderizer</title>
+    <meta name="description" content="Pixels Media Folderizer - sort and organize your photos and videos">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,300..500,0,0" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body data-is-local="{{ 'true' if is_local else 'false' }}">
+    <!-- Top App Bar -->
+    <header class="md-top-app-bar">
+        <div class="md-top-app-bar__title">
+            <img src="/static/logo-white.png" alt="Pixels Logo" class="brand-logo dark-theme-logo">
+            <img src="/static/logo-black.png" alt="Pixels Logo" class="brand-logo light-theme-logo">
+        </div>
+        <div class="md-top-app-bar__actions">
+            <!-- Notification Bell (admin only, shown via JS) -->
+            <div class="notif-container">
+                <button class="md-icon-button hidden" id="notif-bell" title="Device Notifications">
+                    <span class="material-symbols-rounded">notifications</span>
+                    <span class="notif-badge hidden" id="notif-badge">0</span>
+                </button>
+                <div class="notif-dropdown hidden" id="notif-dropdown">
+                    <div class="notif-header">Pending Devices</div>
+                    <div id="notif-list"></div>
+                </div>
+            </div>
+
+            <button class="md-icon-button hidden" id="reset-btn" title="Start Fresh">
+                <span class="material-symbols-rounded">restart_alt</span>
+            </button>
+            <button class="md-icon-button hidden" id="flush-cache-btn" title="Flush Cache">
+                <span class="material-symbols-rounded">delete_sweep</span>
+            </button>
+            <button class="md-icon-button" id="theme-toggle" title="Toggle Theme">
+                <span class="material-symbols-rounded" id="theme-icon">dark_mode</span>
+            </button>
+            <button class="md-icon-button hidden" id="logout-btn" title="Logout">
+                <span class="material-symbols-rounded">logout</span>
+            </button>
+        </div>
+        <!-- Progress Bar -->
+        <div id="progress-bar-container" class="hidden">
+            <div id="progress-bar"></div>
+        </div>
+    </header>
+
+
+    <main class="md-main-content">
+        <!-- LOGIN VIEW -->
+        <section id="login-view" class="view active" style="display: flex; align-items: center; min-height: 70vh;">
+            <div class="md-card md-login-card" style="width: 100%; max-width: 440px; margin: 0 auto;">
+                <div class="md-card__header text-center" style="margin-bottom: 40px;">
+                    <h2 style="font-size: 32px; letter-spacing: -0.04em; margin-bottom: 12px;">Welcome back</h2>
+                    <p class="md-subtitle" style="font-size: 16px;">Sign in to Folderizer</p>
+                </div>
+                <form id="login-form">
+                    <div class="md-text-field">
+                        <input type="password" id="password" required placeholder=" ">
+                        <label for="password">Password</label>
+                    </div>
+                    <div id="login-error" class="md-error-text"></div>
+                    <div class="md-card__actions" style="justify-content: flex-end; align-items: center; margin-top: 48px;">
+                        <button type="submit" class="md-button md-button--filled">
+                            <span>Continue</span>
+                            <span class="material-symbols-rounded" style="font-size: 20px;">arrow_forward</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <!-- PENDING APPROVAL VIEW -->
+        <section id="pending-view" class="view hidden">
+            <div class="md-card text-center" style="max-width: 480px; margin: 15vh auto;">
+                <span class="material-symbols-rounded md-icon-xl" style="color: var(--text-secondary);">hourglass_top</span>
+                <h2 style="margin-top: 16px;">Waiting for Approval</h2>
+                <p class="md-subtitle" style="margin-top: 8px;">Your device is pending approval from the admin.<br>This page will update automatically.</p>
+                <div style="margin-top: 32px; display: flex; justify-content: center;">
+                    <div class="spinner"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- FOLDER SELECTION VIEW -->
+        <section id="folder-view" class="view hidden">
+            <div class="md-card" style="max-width: 760px; margin: 4vh auto;">
+                <div class="md-card__header">
+                    <h2>Select Directory</h2>
+                    <p class="md-subtitle">Choose the folder containing your media files</p>
+                </div>
+
+                <div class="md-path-nav">
+                    <button class="md-icon-button" id="go-up-btn" title="Go up one folder">
+                        <span class="material-symbols-rounded">arrow_upward</span>
+                    </button>
+                    <div class="md-path-chip" id="current-path">/</div>
+                </div>
+
+                <ul id="directory-list" class="md-list">
+                    <!-- Directory items injected here -->
+                </ul>
+
+                <div id="recent-folders-section" class="hidden">
+                    <h3 class="md-card__header" style="margin-top: 40px; margin-bottom: 16px; font-size: 20px;">Recent Folders</h3>
+                    <ul id="recent-folders-list" class="md-list" style="max-height: 240px;">
+                        <!-- Recent folders injected here -->
+                    </ul>
+                </div>
+
+                <div class="md-card__actions">
+                    <button id="set-target-btn" class="md-button md-button--filled">
+                        <span class="material-symbols-rounded" style="font-size: 20px;">check</span>
+                        <span>Select this folder</span>
+                    </button>
+                </div>
+                <div id="folder-error" class="md-error-text" style="text-align: right; margin-top: 12px;"></div>
+            </div>
+        </section>
+
+        <!-- MAIN FOLDERIZER VIEW -->
+        <section id="main-view" class="view hidden">
+            <div class="md-layout">
+                <!-- Media Area -->
+                <div class="md-media-pane">
+                    <button id="meta-info-btn" class="md-icon-button desktop-hidden" title="Hold for Info">
+                        <span class="material-symbols-rounded">info</span>
+                    </button>
+
+                    <div id="media-wrapper">
+                        <div class="md-placeholder">
+                            <span class="material-symbols-rounded md-icon-xl">image</span>
+                            <p>Loading media...</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Side Sheet Area -->
+                <div class="md-side-pane">
+                    <div id="meta-card" class="md-side-card mobile-hidden">
+                        <ul class="md-list--compact">
+                            <li>
+                                <span class="material-symbols-rounded">description</span>
+                                <div class="list-text">
+                                    <span class="list-subtitle" id="meta-name">-</span>
+                                    <span class="list-subtitle" id="meta-size" style="font-size: 12px; color: var(--text-secondary);">-</span>
+                                </div>
+                            </li>
+                            <li>
+                                <span class="material-symbols-rounded">calendar_today</span>
+                                <div class="list-text">
+                                    <span class="list-subtitle" id="meta-date">-</span>
+                                </div>
+                            </li>
+                            <li>
+                                <span class="material-symbols-rounded">aspect_ratio</span>
+                                <div class="list-text">
+                                    <span class="list-subtitle" id="meta-res">-</span>
+                                </div>
+                            </li>
+                            <li>
+                                <span class="material-symbols-rounded">smartphone</span>
+                                <div class="list-text">
+                                    <span class="list-subtitle" id="meta-device">-</span>
+                                </div>
+                            </li>
+                            <li>
+                                <span class="material-symbols-rounded">location_on</span>
+                                <div class="list-text">
+                                    <span class="list-subtitle" id="meta-loc">-</span>
+                                </div>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <div class="md-side-card">
+                        <div id="categories-container" class="md-chip-grid">
+                            <!-- Category chips injected here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Navigation Widget -->
+            <div class="md-nav-widget">
+                <button id="undo-btn" class="md-icon-button hidden" title="Undo Last Move" style="color: var(--error-color);">
+                    <span class="material-symbols-rounded">undo</span>
+                </button>
+                <div class="nav-controls">
+                    <button id="prev-btn" class="md-icon-button" title="Previous File">
+                        <span class="material-symbols-rounded">navigate_before</span>
+                    </button>
+                    <div class="md-progress-text">
+                        <span id="progress-text">0</span>
+                    </div>
+                    <button id="next-btn" class="md-button md-button--filled" title="Next File">
+                        <span>Next</span>
+                        <span class="material-symbols-rounded" style="font-size: 20px;">navigate_next</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- COMPLETION VIEW -->
+        <section id="complete-view" class="view hidden">
+            <div class="md-card text-center">
+                <span class="material-symbols-rounded md-icon-xl color-success">task_alt</span>
+                <h2 style="margin-top: 16px;">All Done!</h2>
+                <p class="md-subtitle" style="margin-top: 8px;">You've organized all media in this folder.</p>
+                <div class="md-card__actions justify-center" style="margin-top: 40px;">
+                    <button id="restart-btn" class="md-button md-button--filled">
+                        <span class="material-symbols-rounded" style="font-size: 20px;">folder_open</span>
+                        <span>Choose Another Folder</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ADD CATEGORY MODAL -->
+        <div id="add-category-modal" class="md-modal hidden">
+            <div class="md-modal-backdrop" id="add-category-backdrop"></div>
+            <div class="md-card md-modal-card">
+                <div class="md-card__header" style="margin-bottom: 24px;">
+                    <h3 style="font-size: 22px;">Add Destination</h3>
+                </div>
+                <form id="add-category-form">
+                    <div class="md-text-field">
+                        <input type="text" id="new-category-input" required placeholder=" " autocomplete="off">
+                        <label for="new-category-input">Folder Name</label>
+                    </div>
+                    <div class="md-card__actions align-end" style="margin-top: 32px; gap: 12px;">
+                        <button type="button" class="md-button" id="cancel-category-btn">Cancel</button>
+                        <button type="submit" class="md-button md-button--filled">Add</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- TOAST CONTAINER -->
+        <div id="toast-container"></div>
+
+    </main>
+
+    <!-- Loading Overlay -->
+    <div id="loading-overlay" class="hidden">
+        <div class="spinner"></div>
+    </div>
+
+    <!-- Global URL Pill -->
+    <div class="bottom-left-network network-url-container">
+        <div class="network-url-chip" title="Access this on your phone">
+            <span class="material-symbols-rounded" style="font-size: 18px;">link</span>
+            <span>http://{{ local_ip }}:{{ port }}</span>
+        </div>
+        <div class="network-qr-popup network-qr-popup-up" id="global-qr-popup"></div>
+    </div>
+
+    <script>
+        // Generate QR codes locally — no external API calls, no IP leaks
+        document.addEventListener('DOMContentLoaded', function() {
+            if (typeof qrcode !== 'undefined') {
+                var url = 'http://{{ local_ip }}:{{ port }}';
+                var qr = qrcode(0, 'M');
+                qr.addData(url);
+                qr.make();
+                var qrImg = qr.createDataURL(4, 8);
+
+                ['global-qr-popup'].forEach(function(id) {
+                    var el = document.getElementById(id);
+                    if (el) {
+                        var img = document.createElement('img');
+                        img.src = qrImg;
+                        img.alt = 'QR Code';
+                        img.style.borderRadius = '8px';
+                        el.appendChild(img);
+                    }
+                });
+            }
+        });
+    </script>
+    <script type="module" src="/static/main.js"></script>
+</body>
+</html>

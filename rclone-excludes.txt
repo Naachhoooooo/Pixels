@@ -1,0 +1,71 @@
+# ============================================================
+# RClone Exclude Filter File
+# Usage: rclone sync ... --filter-from rclone-excludes.txt
+# ============================================================
+
+
+# --- DigiKam Database Files ---
+# Note: Windows hides .db extension in Explorer, always use full filename
+- digikam4.db
+- recognition.db
+- similarity.db
+- thumbnails-digikam.db
+- *.db-shm
+- *.db-wal
+- .dtrash/**
+- .digikam/**
+- digikam_backup/**
+- facesengine.db
+
+# --- Photography & Video Caches (Lightroom, Premiere, etc) ---
+- * Previews.lrdata/**
+- * Smart Previews.lrdata/**
+- *.lrcat.lock
+- *.cfa
+- *.pek
+- Media Cache Files/**
+
+# --- NAS & Network Drives ---
+- @eaDir/**
+- .SynologyWorkingDirectory/**
+
+
+# --- Windows System Files ---
+- desktop.ini
+- Thumbs.db
+- ehthumbs.db
+- ehthumbs_vista.db
+- $RECYCLE.BIN/**
+- System Volume Information/**
+
+
+# --- macOS System Files ---
+- .DS_Store
+- .Spotlight-V100/**
+- .Trashes/**
+- ._*
+- .AppleDouble/**
+- .LSOverride
+
+
+# --- Temp & Junk Files ---
+- *.tmp
+- *.temp
+- *.bak
+- ~*
+- *.lnk
+
+
+# --- SECURITY: Never sync these ---
+- .rclone.conf
+- .env
+- *.key
+- *.pem
+- *.p12
+- *.pfx
+
+
+# --- Include everything else ---
+- *.jpg_original
+- *.JPG_original
+- _scan_results/**

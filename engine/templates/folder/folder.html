@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Project Pixels - Folder Verification</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    __STYLE_CSS__
+  </style>
+</head>
+<body>
+  <div id="top-progress-bar" class="top-progress-bar">
+    <div id="top-prog-verified" style="
+          width: 0%;
+          height: 100%;
+          background: var(--resolved);
+          transition: width 0.4s ease;
+          box-shadow: 0 0 10px var(--resolved);
+        " title="Verified"></div>
+    <div id="top-prog-reverify" style="
+          width: 0%;
+          height: 100%;
+          background: var(--sev-medium);
+          transition: width 0.4s ease;
+          box-shadow: 0 0 10px var(--sev-medium);
+        " title="Needs Re-verify"></div>
+    <div id="top-prog-unverified" style="flex: 1; height: 100%; background: transparent"></div>
+  </div>
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <button class="btn" id="sidebar-toggle" title="Toggle Sidebar (Collapse / Expand)" style="
+            width: 36px;
+            height: 36px;
+            padding: 0;
+            background: transparent;
+            border: 1px solid transparent;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            color: var(--text-mid);
+            transition: all 0.2s ease;
+          ">
+        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"></path>
+        </svg>
+      </button>
+      <h1 id="sidebar-title" style="
+            margin: 0;
+            font-size: 16px;
+            font-weight: 600;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            color: var(--text-hi);
+            overflow: hidden;
+            white-space: nowrap;
+          ">
+        <div style="display: flex; flex-direction: column; gap: 2px">
+          <span style="
+                font-size: 10px;
+                font-weight: 600;
+                letter-spacing: 0.05em;
+                color: var(--text-mid);
+                text-transform: uppercase;
+              ">Project Pixels</span>
+          <div style="display: flex; align-items: center">
+            Folder Verification
+          </div>
+        </div>
+      </h1>
+    </div>
+    <div class="sidebar-search-container" style="padding: 14px 16px 0 16px">
+      <input type="text" id="searchInput" placeholder="Search folders..." class="custom-input"
+        style="width: 100%; margin-bottom: 0" />
+    </div>
+    <div class="nav-menu" id="nav-menu">
+      <!-- Populated via JS up to 3 levels deep -->
+    </div>
+
+    <!-- Help / Guide Popover (Option 2) -->
+    <div class="help-popover" id="helpPopover">
+      <div class="help-popover-header">
+        <div class="help-popover-title">
+          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="10"></circle>
+            <path stroke-linecap="round" d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3m.08 4h.01"></path>
+          </svg>
+          <span>Verification Guide</span>
+        </div>
+        <button class="help-popover-close" id="closeHelpBtn" title="Close (Esc)">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+      <ol class="strategy-list" style="margin: 0; padding-left: 18px">
+        <li>
+          <strong><span style="color: var(--text-dim)">Unverified</span></strong>: Awaiting initial full hash scan.
+        </li>
+        <li>
+          <strong><span style="color: var(--sev-medium)">Needs Re-verify</span></strong>: Changes detected since last
+          run.
+        </li>
+        <li>
+          <strong><span style="color: var(--resolved)">Verified</span></strong>: Hashes cryptographically match.
+        </li>
+      </ol>
+      <div class="help-popover-footer">
+        <span class="hotkey-tip"><kbd>H</kbd> Toggle Guide</span>
+        <span class="hotkey-tip"><kbd>Esc</kbd> Close</span>
+      </div>
+    </div>
+    <div class="sidebar-progress-section" style="padding: 14px 16px 10px 16px; flex-shrink: 0">
+      <div style="
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            font-size: 11px;
+            margin-bottom: 6px;
+            font-weight: 600;
+            letter-spacing: 0.05em;
+          ">
+        <span style="color: var(--text-mid); text-transform: uppercase">Verification</span>
+        <div style="
+              display: flex;
+              gap: 5px;
+              font-size: 11px;
+              font-family: var(--mono);
+              align-items: center;
+            ">
+          <span id="sidebar-count-verified" style="color: var(--resolved)" title="Verified">0</span>
+          <span style="color: var(--text-dim)">/</span>
+          <span id="sidebar-count-reverify" style="color: var(--sev-medium)" title="Needs Re-verify">0</span>
+          <span style="color: var(--text-dim)">/</span>
+          <span id="sidebar-count-total" style="color: var(--text-mid)" title="Total Folders">0</span>
+          <span id="sidebar-progress-text" style="color: var(--resolved); font-weight: 700; margin-left: 3px">0%</span>
+        </div>
+      </div>
+      <div style="
+            width: 100%;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.06);
+            border-radius: 3px;
+            overflow: hidden;
+            border: 1px solid var(--border-soft);
+            display: flex;
+          ">
+        <div id="sidebar-prog-verified" style="
+              width: 0%;
+              height: 100%;
+              background: var(--resolved);
+              transition: width 0.4s ease;
+              box-shadow: 0 0 8px var(--resolved);
+            " title="Verified"></div>
+        <div id="sidebar-prog-reverify" style="
+              width: 0%;
+              height: 100%;
+              background: var(--sev-medium);
+              transition: width 0.4s ease;
+              box-shadow: 0 0 8px var(--sev-medium);
+            " title="Needs Re-verify"></div>
+        <div id="sidebar-prog-unverified" style="
+              width: 100%;
+              height: 100%;
+              background: transparent;
+              transition: width 0.4s ease;
+            " title="Unverified"></div>
+      </div>
+    </div>
+    <div class="sidebar-footer" style="
+          padding: 12px 16px 16px 16px;
+          border-top: 1px solid var(--border-soft);
+        ">
+      <button class="btn" id="help-toggle-btn" style="
+            position: relative;
+            width: 100%;
+            font-size: 12px;
+            padding: 7px 10px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+          " title="Help & Guide (Press H)">
+        <span style="display: flex; align-items: center">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"
+            style="flex-shrink: 0">
+            <circle cx="12" cy="12" r="10"></circle>
+            <path stroke-linecap="round" d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3m.08 4h.01"></path>
+          </svg>
+        </span>
+        <span class="btn-text" style="font-weight: 500">Guide & Help</span>
+        <kbd style="
+              position: absolute;
+              right: 10px;
+              font-size: 10px;
+              padding: 1px 5px;
+              background: rgba(255, 255, 255, 0.08);
+              border-radius: 3px;
+              font-family: var(--mono);
+              color: var(--text-dim);
+            ">H</kbd>
+      </button>
+      <button class="btn" id="exportBtn" style="
+            width: 100%;
+            font-size: 12px;
+            padding: 7px 10px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+          " title="Download JSON">
+        <span style="display: flex; align-items: center">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"
+            style="flex-shrink: 0">
+            <path stroke-linecap="round" stroke-linejoin="round"
+              d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+          </svg>
+        </span>
+        <span class="btn-text" style="font-weight: 500">Download JSON</span>
+      </button>
+      <button class="btn" id="theme-toggle" style="
+            width: 100%;
+            font-size: 12px;
+            padding: 7px 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+          " title="Switch to Light theme">
+        <span id="theme-icon" style="display: flex; align-items: center">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"
+            style="flex-shrink: 0">
+            <circle cx="12" cy="12" r="5"></circle>
+            <path stroke-linecap="round"
+              d="M12 1v2m0 18v2M4.22 4.22l1.42 1.42m12.72 12.72l1.42 1.42M1 12h2m18 0h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42">
+            </path>
+          </svg>
+        </span>
+        <span class="btn-text" id="theme-text" style="font-weight: 500">Light</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main-content">
+    <!-- Overview Dashboard -->
+    <section id="view-home" class="view-section active">
+      <div class="engine-header">
+        <h2>Overview Dashboard</h2>
+        <p class="engine-desc">
+          Cryptographic hash verification of folder contents to detect
+          byte-level tampering or drift.
+        </p>
+      </div>
+      <div class="dashboard-grid" id="dashboard-grid">
+        <div class="stat-card glass primary">
+          <div class="stat-value" id="stat-total">0</div>
+          <div class="stat-label">Total Folders</div>
+        </div>
+        <div class="stat-card glass success">
+          <div class="stat-value" id="stat-verified">0</div>
+          <div class="stat-label">Verified</div>
+        </div>
+        <div class="stat-card glass warning">
+          <div class="stat-value" id="stat-reverify">0</div>
+          <div class="stat-label">Needs Re-verification</div>
+        </div>
+        <div class="stat-card glass pending">
+          <div class="stat-value" id="stat-unverified">0</div>
+          <div class="stat-label">Unverified</div>
+        </div>
+      </div>
+      <div class="dashboard-grid" id="dashboard-grid-files" style="grid-template-columns: repeat(2, 1fr)">
+        <div class="stat-card glass info">
+          <div class="stat-value" id="stat-total-files">0</div>
+          <div class="stat-label">Total Files Tracked</div>
+        </div>
+        <div class="stat-card glass success">
+          <div class="stat-value" id="stat-verified-files">0</div>
+          <div class="stat-label">Files in Verified Folders</div>
+        </div>
+      </div>
+      <div class="charts-grid" id="charts-grid">
+        <div class="chart-container glass">
+          <h3>Verification Status</h3>
+          <div class="chart-wrapper">
+            <canvas id="chart-verification"></canvas>
+          </div>
+        </div>
+        <div class="chart-container glass">
+          <h3>Progress by Root Folder</h3>
+          <div class="chart-wrapper">
+            <canvas id="chart-root-folders"></canvas>
+          </div>
+        </div>
+      </div>
+      <div id="empty-state" style="
+            display: none;
+            text-align: center;
+            padding: 60px 20px;
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px dashed var(--border-soft);
+            border-radius: 8px;
+            margin-top: 20px;
+          ">
+        <svg width="64" height="64" fill="none" stroke="var(--text-dim)" stroke-width="1.5" viewBox="0 0 24 24"
+          style="margin-bottom: 16px">
+          <path stroke-linecap="round" stroke-linejoin="round"
+            d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10">
+          </path>
+        </svg>
+        <h3 style="color: var(--text-hi); font-size: 18px; margin-bottom: 8px">
+          No Folders Tracked
+        </h3>
+        <p style="
+              color: var(--text-mid);
+              font-size: 14px;
+              max-width: 400px;
+              margin: 0 auto;
+            ">
+          There are currently no folders being tracked for verification.
+          Configure your settings to begin tracking folder integrity.
+        </p>
+      </div>
+    </section>
+
+    <!-- Pending Tasks View -->
+    <section id="view-pending" class="view-section">
+      <div class="toolbar" style="padding: 10px 0">
+        <h2 style="
+              margin: 0;
+              font-size: 16px;
+              font-weight: 600;
+              color: var(--text-hi);
+            ">
+          Pending Verification Tasks
+        </h2>
+      </div>
+      <div id="pendingContainer" class="tree-container" style="margin-top: 10px"></div>
+    </section>
+
+    <!-- Specific Folder View -->
+    <section id="view-folder" class="view-section">
+      <div class="toolbar" style="justify-content: flex-end; padding: 10px 0">
+        <div class="filter-controls">
+          <select id="statusFilter" class="custom-input" style="margin-bottom: 0; width: auto">
+            <option value="all">All Statuses</option>
+            <option value="needs_reverification">
+              Needs Re-verification
+            </option>
+            <option value="unverified">Unverified</option>
+            <option value="verified">Verified</option>
+          </select>
+          <button class="btn btn-filter" id="btn-expand-all">
+            Expand All
+          </button>
+          <button class="btn btn-filter" id="btn-collapse-all">
+            Collapse All
+          </button>
+          <button class="btn btn-filter" id="btn-reset-session" style="
+                color: var(--sev-medium);
+                border-color: rgba(255, 171, 0, 0.3);
+              ">
+            Reset Session
+          </button>
+        </div>
+      </div>
+      <div id="treeContainer" class="tree-container" style="margin-top: 10px"></div>
+    </section>
+  </main>
+
+  <!-- Diff Modal -->
+  <div id="diffModal" class="modal">
+    <div class="modal-content glass">
+      <div class="modal-header">
+        <h2 style="margin: 0; font-size: 18px; color: var(--text-hi)">
+          Changes Detected
+        </h2>
+        <span class="close-btn" style="cursor: pointer; color: var(--text-mid); font-size: 24px">&times;</span>
+      </div>
+      <div class="modal-body" id="diffContent">
+        <!-- Diff will be injected here -->
+      </div>
+    </div>
+  </div>
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- Data is injected by the python generator -->
+  <script id="manifestData" type="application/json">
+      __MANIFEST_DATA__
+    </script>
+  <script>
+    __APP_JS__;
+  </script>
+</body>
+</html>

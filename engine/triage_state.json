@@ -1,0 +1,230 @@
+{
+  "version": 1,
+  "last_updated": "2026-11-08T23:55:00+05:30",
+  "decisions": {
+    "E5 Metadata Integrity::D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Ooty 18 - 19 Nov 2023\\IMG_7181.HEIC": {
+      "status": "false-positive",
+      "engine_id": "E5 Metadata Integrity",
+      "filepath": "D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Ooty 18 - 19 Nov 2023\\IMG_7181.HEIC",
+      "description": "Suspiciously exact timestamp shared by multiple files (batch-export fingerprint).",
+      "decided_at": "2026-07-15T13:50:35.911Z"
+    },
+    "E5 Metadata Integrity::D:\\RClone - Active\\Personal\\Whoami\\Cousins\\Faru Wedding\\IMG-20221111-WA0004.jpg": {
+      "status": "false-positive",
+      "engine_id": "E5 Metadata Integrity",
+      "filepath": "D:\\RClone - Active\\Personal\\Whoami\\Cousins\\Faru Wedding\\IMG-20221111-WA0004.jpg",
+      "description": "Suspiciously exact timestamp shared by multiple files (batch-export fingerprint).",
+      "decided_at": "2026-07-15T13:51:03.110Z"
+    },
+    "E5 Metadata Integrity::D:\\RClone - Active\\Personal\\Whoami\\Cousins\\Faru Wedding\\IMG-20221112-WA0001.jpg": {
+      "status": "false-positive",
+      "engine_id": "E5 Metadata Integrity",
+      "filepath": "D:\\RClone - Active\\Personal\\Whoami\\Cousins\\Faru Wedding\\IMG-20221112-WA0001.jpg",
+      "description": "Suspiciously exact timestamp shared by multiple files (batch-export fingerprint).",
+      "decided_at": "2026-07-15T13:51:19.668Z"
+    },
+    "E5 Metadata Integrity::D:\\RClone - Active\\Personal\\Whoami\\Cousins\\Anu Wedding\\IMG-20230428-WA0025.jpg": {
+      "status": "false-positive",
+      "engine_id": "E5 Metadata Integrity",
+      "filepath": "D:\\RClone - Active\\Personal\\Whoami\\Cousins\\Anu Wedding\\IMG-20230428-WA0025.jpg",
+      "description": "Suspiciously exact timestamp shared by multiple files (batch-export fingerprint).",
+      "decided_at": "2026-07-15T14:07:04.859Z"
+    },
+    "E5 Metadata Integrity::D:\\RClone - Active\\Personal\\Whoami\\Cousins\\Anu Wedding\\IMG-20230427-WA0038.jpg": {
+      "status": "false-positive",
+      "engine_id": "E5 Metadata Integrity",
+      "filepath": "D:\\RClone - Active\\Personal\\Whoami\\Cousins\\Anu Wedding\\IMG-20230427-WA0038.jpg",
+      "description": "Suspiciously exact timestamp shared by multiple files (batch-export fingerprint).",
+      "decided_at": "2026-07-15T14:09:03.283Z"
+    },
+    "E5 Metadata Integrity::D:\\RClone - Active\\Personal\\Whoami\\Cousins\\Anu Wedding\\IMG-20230429-WA0002.jpg": {
+      "status": "false-positive",
+      "engine_id": "E5 Metadata Integrity",
+      "filepath": "D:\\RClone - Active\\Personal\\Whoami\\Cousins\\Anu Wedding\\IMG-20230429-WA0002.jpg",
+      "description": "Suspiciously exact timestamp shared by multiple files (batch-export fingerprint).",
+      "decided_at": "2026-07-15T14:09:12.845Z"
+    },
+    "E5 Metadata Integrity::D:\\RClone - Active\\Personal\\Whoami\\Cousins\\Faji Wedding\\20260422_123919(0).jpg": {
+      "status": "false-positive",
+      "engine_id": "E5 Metadata Integrity",
+      "filepath": "D:\\RClone - Active\\Personal\\Whoami\\Cousins\\Faji Wedding\\20260422_123919(0).jpg",
+      "description": "Suspiciously exact timestamp shared by multiple files (batch-export fingerprint).",
+      "decided_at": "2026-07-15T14:17:47.196Z"
+    },
+    "E5 Metadata Integrity::D:\\RClone - Active\\Personal\\Whoami\\Cousins\\Faru Wedding\\IMG-20221116-WA0000.jpg": {
+      "status": "false-positive",
+      "engine_id": "E5 Metadata Integrity",
+      "filepath": "D:\\RClone - Active\\Personal\\Whoami\\Cousins\\Faru Wedding\\IMG-20221116-WA0000.jpg",
+      "description": "Suspiciously exact timestamp shared by multiple files (batch-export fingerprint).",
+      "decided_at": "2026-07-15T14:21:13.408Z"
+    },
+    "E5 Metadata Integrity::D:\\RClone - Active\\Personal\\Whoami\\My Hometown\\Snapchat-22379501.jpg": {
+      "status": "false-positive",
+      "engine_id": "E5 Metadata Integrity",
+      "filepath": "D:\\RClone - Active\\Personal\\Whoami\\My Hometown\\Snapchat-22379501.jpg",
+      "description": "Suspiciously exact timestamp shared by multiple files (batch-export fingerprint).",
+      "decided_at": "2026-07-15T14:21:30.948Z"
+    },
+    "E5 Metadata Integrity::D:\\RClone - Active\\Personal\\Whoami\\My Hometown\\Snapchat-618497275.jpg": {
+      "status": "false-positive",
+      "engine_id": "E5 Metadata Integrity",
+      "filepath": "D:\\RClone - Active\\Personal\\Whoami\\My Hometown\\Snapchat-618497275.jpg",
+      "description": "Suspiciously exact timestamp shared by multiple files (batch-export fingerprint).",
+      "decided_at": "2026-07-15T14:21:48.736Z"
+    },
+    "E5 Metadata Integrity::D:\\RClone - Active\\Personal\\Whoami\\Cousins\\Anu Wedding\\IMG-20230505-WA0146.jpg": {
+      "status": "false-positive",
+      "engine_id": "E5 Metadata Integrity",
+      "filepath": "D:\\RClone - Active\\Personal\\Whoami\\Cousins\\Anu Wedding\\IMG-20230505-WA0146.jpg",
+      "description": "Suspiciously exact timestamp shared by multiple files (batch-export fingerprint).",
+      "decided_at": "2026-07-15T15:05:35.777Z"
+    },
+    "E5 Metadata Integrity::D:\\RClone - Active\\Personal\\Model 2020 - 2022\\Snaps\\Snapchat-1391265346.jpg": {
+      "status": "false-positive",
+      "engine_id": "E5 Metadata Integrity",
+      "filepath": "D:\\RClone - Active\\Personal\\Model 2020 - 2022\\Snaps\\Snapchat-1391265346.jpg",
+      "description": "Suspiciously exact timestamp shared by multiple files (batch-export fingerprint).",
+      "decided_at": "2026-07-15T15:06:13.622Z"
+    },
+    "E5 Metadata Integrity::D:\\RClone - Active\\Personal\\Organize\\Snapchat\\2022-12-30_21896db2-f3a4-83ae-a665-033866d31413-main.jpg": {
+      "status": "false-positive",
+      "engine_id": "E5 Metadata Integrity",
+      "filepath": "D:\\RClone - Active\\Personal\\Organize\\Snapchat\\2022-12-30_21896db2-f3a4-83ae-a665-033866d31413-main.jpg",
+      "description": "Suspiciously exact timestamp shared by multiple files (batch-export fingerprint).",
+      "decided_at": "2026-07-15T15:06:38.984Z"
+    },
+    "E5 Metadata Integrity::D:\\RClone - Active\\Personal\\Model 2020 - 2022\\Snaps\\Snapchat-1050205878.jpg": {
+      "status": "false-positive",
+      "engine_id": "E5 Metadata Integrity",
+      "filepath": "D:\\RClone - Active\\Personal\\Model 2020 - 2022\\Snaps\\Snapchat-1050205878.jpg",
+      "description": "Suspiciously exact timestamp shared by multiple files (batch-export fingerprint).",
+      "decided_at": "2026-07-15T15:06:43.650Z"
+    },
+    "E5 Metadata Integrity::D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Ooty 18 - 19 Nov 2023\\IMG_6526 1.jpeg": {
+      "status": "false-positive",
+      "engine_id": "E5 Metadata Integrity",
+      "filepath": "D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Ooty 18 - 19 Nov 2023\\IMG_6526 1.jpeg",
+      "description": "Suspiciously exact timestamp shared by multiple files (batch-export fingerprint).",
+      "decided_at": "2026-07-15T15:08:04.429Z"
+    },
+    "E5 Metadata Integrity::D:\\RClone - Active\\Family\\Others\\IMG_2997.JPG": {
+      "status": "false-positive",
+      "engine_id": "E5 Metadata Integrity",
+      "filepath": "D:\\RClone - Active\\Family\\Others\\IMG_2997.JPG",
+      "description": "Suspiciously exact timestamp shared by multiple files (batch-export fingerprint).",
+      "decided_at": "2026-07-15T15:39:10.716Z"
+    },
+    "E5 Metadata Integrity::D:\\RClone - Active\\Personal\\Whoami\\Cousins\\Anu Wedding\\Azza.mp4": {
+      "status": "false-positive",
+      "engine_id": "E5 Metadata Integrity",
+      "filepath": "D:\\RClone - Active\\Personal\\Whoami\\Cousins\\Anu Wedding\\Azza.mp4",
+      "description": "Suspiciously exact timestamp shared by multiple files (batch-export fingerprint).",
+      "decided_at": "2026-07-15T15:54:18.351Z"
+    },
+    "E5 Metadata Integrity::D:\\RClone - Active\\Personal\\Whoami\\Cousins\\Anu Wedding\\IMG-20230505-WA0048.jpg": {
+      "status": "false-positive",
+      "engine_id": "E5 Metadata Integrity",
+      "filepath": "D:\\RClone - Active\\Personal\\Whoami\\Cousins\\Anu Wedding\\IMG-20230505-WA0048.jpg",
+      "description": "Suspiciously exact timestamp shared by multiple files (batch-export fingerprint).",
+      "decided_at": "2026-07-15T15:54:21.219Z"
+    },
+    "E5 Metadata Integrity::D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Mysore to Kozhikode 21 Nov 2024 Zain & Naan\\20241123_194203.heic": {
+      "status": "reviewed",
+      "engine_id": "E5 Metadata Integrity",
+      "filepath": "D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Mysore to Kozhikode 21 Nov 2024 Zain & Naan\\20241123_194203.heic",
+      "description": "File date aligns with EXIF, but was placed in the wrong chronological folder.",
+      "decided_at": "2026-07-15T21:22:42.686Z"
+    },
+    "E5 Metadata Integrity::D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Mysore to Kozhikode 21 Nov 2024 Zain & Naan\\20241125_145535.heic": {
+      "status": "reviewed",
+      "engine_id": "E5 Metadata Integrity",
+      "filepath": "D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Mysore to Kozhikode 21 Nov 2024 Zain & Naan\\20241125_145535.heic",
+      "description": "File date aligns with EXIF, but was placed in the wrong chronological folder.",
+      "decided_at": "2026-07-15T21:22:44.931Z"
+    },
+    "E5 Metadata Integrity::D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Mysore to Kozhikode 21 Nov 2024 Zain & Naan\\20241126_213033.heic": {
+      "status": "reviewed",
+      "engine_id": "E5 Metadata Integrity",
+      "filepath": "D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Mysore to Kozhikode 21 Nov 2024 Zain & Naan\\20241126_213033.heic",
+      "description": "File date aligns with EXIF, but was placed in the wrong chronological folder.",
+      "decided_at": "2026-07-15T21:22:45.940Z"
+    },
+    "E5 Metadata Integrity::D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Mysore to Kozhikode 21 Nov 2024 Zain & Naan\\20241212_110948.heic": {
+      "status": "reviewed",
+      "engine_id": "E5 Metadata Integrity",
+      "filepath": "D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Mysore to Kozhikode 21 Nov 2024 Zain & Naan\\20241212_110948.heic",
+      "description": "File date aligns with EXIF, but was placed in the wrong chronological folder.",
+      "decided_at": "2026-07-15T21:22:47.736Z"
+    },
+    "E5 Metadata Integrity::D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Ooty 18 - 19 Nov 2023\\IMG_6694.HEIC": {
+      "status": "false-positive",
+      "engine_id": "E5 Metadata Integrity",
+      "filepath": "D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Ooty 18 - 19 Nov 2023\\IMG_6694.HEIC",
+      "description": "Suspiciously exact timestamp shared by multiple files (batch-export fingerprint).",
+      "decided_at": "2026-07-15T21:32:17.916Z"
+    },
+    "E1 Temporal Drift::D:\\RClone - Active\\Personal\\Whoami\\Cousins\\Night Wayanad 15 August 2022\\Snapchat-1115563190.jpg": {
+      "status": "reviewed",
+      "engine_id": "E1 Temporal Drift",
+      "filepath": "D:\\RClone - Active\\Personal\\Whoami\\Cousins\\Night Wayanad 15 August 2022\\Snapchat-1115563190.jpg",
+      "description": "File EXIF date falls outside the date range implied by its folder name.",
+      "decided_at": "2026-07-17T13:58:45.306Z"
+    },
+    "E5 Metadata Integrity::D:\\RClone - Active\\Personal\\Whoami\\My Hometown\\Snapchat-263681292.jpg": {
+      "status": "false-positive",
+      "engine_id": "E5 Metadata Integrity",
+      "filepath": "D:\\RClone - Active\\Personal\\Whoami\\My Hometown\\Snapchat-263681292.jpg",
+      "description": "Suspiciously exact timestamp shared by multiple files (batch-export fingerprint).",
+      "decided_at": "2026-07-17T20:07:42.289Z"
+    },
+    "E5 Metadata Integrity::D:\\RClone - Active\\Personal\\Whoami\\My Hometown\\Snapchat-1117442681.jpg": {
+      "status": "false-positive",
+      "engine_id": "E5 Metadata Integrity",
+      "filepath": "D:\\RClone - Active\\Personal\\Whoami\\My Hometown\\Snapchat-1117442681.jpg",
+      "description": "Suspiciously exact timestamp shared by multiple files (batch-export fingerprint).",
+      "decided_at": "2026-10-22T21:04:13.689Z"
+    },
+    "E5 Metadata Integrity::D:\\RClone - Active\\Personal\\Whoami\\My Hometown\\1657238345578.jpg": {
+      "status": "false-positive",
+      "engine_id": "E5 Metadata Integrity",
+      "filepath": "D:\\RClone - Active\\Personal\\Whoami\\My Hometown\\1657238345578.jpg",
+      "description": "Suspiciously exact timestamp shared by multiple files (batch-export fingerprint).",
+      "decided_at": "2026-10-22T21:04:15.812Z"
+    },
+    "E5 Metadata Integrity::D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Photo Stash\\College Lab\\IMG_3206.HEIC": {
+      "status": "false-positive",
+      "engine_id": "E5 Metadata Integrity",
+      "filepath": "D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Photo Stash\\College Lab\\IMG_3206.HEIC",
+      "description": "Suspiciously exact timestamp shared by multiple files (batch-export fingerprint).",
+      "decided_at": "2026-10-22T21:04:18.180Z"
+    },
+    "E5 Metadata Integrity::D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Bannimandap 10  April 2025\\IMG_1861.JPG": {
+      "status": "false-positive",
+      "engine_id": "E5 Metadata Integrity",
+      "filepath": "D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Bannimandap 10  April 2025\\IMG_1861.JPG",
+      "description": "Suspiciously exact timestamp shared by multiple files (batch-export fingerprint).",
+      "decided_at": "2026-10-22T21:04:19.656Z"
+    },
+    "E5 Metadata Integrity::D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Bannimandap 1 June 2025\\20250601_223326.jpg": {
+      "status": "false-positive",
+      "engine_id": "E5 Metadata Integrity",
+      "filepath": "D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Bannimandap 1 June 2025\\20250601_223326.jpg",
+      "description": "Suspiciously exact timestamp shared by multiple files (batch-export fingerprint).",
+      "decided_at": "2026-10-22T21:04:20.979Z"
+    },
+    "E5 Metadata Integrity::D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Arrears 2026\\IMG_3653.HEIC": {
+      "status": "false-positive",
+      "engine_id": "E5 Metadata Integrity",
+      "filepath": "D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Arrears 2026\\IMG_3653.HEIC",
+      "description": "Suspiciously exact timestamp shared by multiple files (batch-export fingerprint).",
+      "decided_at": "2026-10-22T21:04:22.655Z"
+    },
+    "E1 Temporal Drift::D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Bannimandap 30 April 2025\\87FEE5FC-AAE5-4D9E-8F1C-2773567C8D48.MP4": {
+      "status": "reviewed",
+      "engine_id": "E1 Temporal Drift",
+      "filepath": "D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Bannimandap 30 April 2025\\87FEE5FC-AAE5-4D9E-8F1C-2773567C8D48.MP4",
+      "description": "File EXIF date falls outside the date range implied by its folder name.",
+      "decided_at": "2026-10-22T21:44:41.844Z"
+    }
+  }
+}

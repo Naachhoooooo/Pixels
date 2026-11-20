@@ -1,0 +1,126 @@
+/* Premium Material Design 3 UI styling for Metadata Sync */
+:root {
+  /* Google/Gemini Light Theme Tokens (Monochrome Primary) */
+  --md-sys-color-primary: #1f1f1f;
+  --md-sys-color-on-primary: #ffffff;
+  --md-sys-color-primary-container: #e3e3e3;
+  --md-sys-color-on-primary-container: #1f1f1f;
+  
+  --md-sys-color-secondary: #444746;
+  --md-sys-color-on-secondary: #ffffff;
+  --md-sys-color-secondary-container: #e8eaed;
+  --md-sys-color-on-secondary-container: #1f1f1f;
+  
+  --md-sys-color-error: #b3261e;
+  --md-sys-color-error-container: #f9dedc;
+  --md-sys-color-on-error-container: #410e0b;
+  
+  --md-sys-color-success: #146c2e;
+  --md-sys-color-success-container: #c4eed0;
+  --md-sys-color-on-success-container: #00210b;
+  
+  --md-sys-color-warning: #8d5300;
+  --md-sys-color-warning-container: #ffdcbb;
+  --md-sys-color-on-warning-container: #2d1600;
+  
+  --md-sys-color-background: #f0f4f9;
+  --md-sys-color-on-background: #1f1f1f;
+  
+  --md-sys-color-surface: #ffffff;
+  --md-sys-color-on-surface: #1f1f1f;
+  --md-sys-color-surface-variant: #e1e3e1;
+  --md-sys-color-on-surface-variant: #444746;
+  
+  --md-sys-color-outline: #747775;
+  --md-sys-color-outline-variant: #c7c7c7;
+  
+  --md-elevation-1: 0 2px 6px rgba(0,0,0,0.05), 0 1px 3px rgba(0,0,0,0.03);
+  --md-elevation-2: 0 6px 16px rgba(0,0,0,0.06), 0 2px 6px rgba(0,0,0,0.04);
+  --md-elevation-3: 0 12px 28px rgba(0,0,0,0.08), 0 4px 12px rgba(0,0,0,0.04);
+  --md-elevation-4: 0 16px 40px rgba(0,0,0,0.1), 0 6px 16px rgba(0,0,0,0.05);
+  
+  --border-radius-card: 24px;
+  --border-radius-button: 100px;
+  --border-radius-dialog: 28px;
+  
+  --font-family-display: 'Outfit', sans-serif;
+  --font-family-body: 'Inter', sans-serif;
+}
+
+[data-theme="dark"] {
+  /* Google/Gemini Dark Theme Tokens (Monochrome Primary) */
+  --md-sys-color-primary: #e3e3e3;
+  --md-sys-color-on-primary: #1f1f1f;
+  --md-sys-color-primary-container: #444746;
+  --md-sys-color-on-primary-container: #e3e3e3;
+  
+  --md-sys-color-secondary: #c4c7c5;
+  --md-sys-color-on-secondary: #2d2f31;
+  --md-sys-color-secondary-container: #444746;
+  --md-sys-color-on-secondary-container: #e3e3e3;
+  
+  --md-sys-color-error: #f2b8b5;
+  --md-sys-color-error-container: #8c1d18;
+  --md-sys-color-on-error-container: #f9dedc;
+  
+  --md-sys-color-success: #81c995;
+  --md-sys-color-success-container: #1d4025;
+  --md-sys-color-on-success-container: #e6f4ea;
+  
+  --md-sys-color-warning: #fbd284;
+  --md-sys-color-warning-container: #5c4103;
+  --md-sys-color-on-warning-container: #fef7e0;
+  
+  --md-sys-color-background: #000000;
+  --md-sys-color-on-background: #e3e3e3;
+  
+  --md-sys-color-surface: #0a0a0a;
+  --md-sys-color-on-surface: #e3e3e3;
+  --md-sys-color-surface-variant: #1f1f1f;
+  --md-sys-color-on-surface-variant: #c4c7c5;
+  
+  --md-sys-color-outline: #5c5c5c;
+  --md-sys-color-outline-variant: #2d2d2d;
+  
+  --md-elevation-1: 0 2px 6px rgba(0,0,0,0.3), 0 1px 3px rgba(0,0,0,0.2);
+  --md-elevation-2: 0 6px 16px rgba(0,0,0,0.4), 0 2px 6px rgba(0,0,0,0.3);
+  --md-elevation-3: 0 12px 28px rgba(0,0,0,0.5), 0 4px 12px rgba(0,0,0,0.3);
+  --md-elevation-4: 0 16px 40px rgba(0,0,0,0.6), 0 6px 16px rgba(0,0,0,0.4);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--font-family-body);
+  background-color: var(--md-sys-color-background);
+  color: var(--md-sys-color-on-background);
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+/* Scrollbars */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--md-sys-color-outline-variant); border-radius: 10px; border: 2px solid var(--md-sys-color-background); }
+::-webkit-scrollbar-thumb:hover { background: var(--md-sys-color-outline); }
+
+/* Material Symbols */
+.material-symbols-rounded {
+  font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+}
+.icon {
+  font-size: 20px;
+  margin-right: 6px;
+}

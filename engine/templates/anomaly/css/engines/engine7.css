@@ -1,0 +1,37 @@
+/* === Engine 7: Scattered Dates Styles === */
+/* ==========================================================================
+   Engine 7 Scattered Dates & Consolidation Styles
+   ========================================================================== */
+
+.scattered-consolidation-bar {
+  border-color: rgba(46, 213, 115, 0.3) !important;
+}
+
+.scattered-count-badge {
+  background: rgba(56, 189, 248, 0.15) !important;
+  color: #38bdf8 !important;
+  border-color: rgba(56, 189, 248, 0.35) !important;
+}
+
+.scattered-seq-badge {
+  border-color: rgba(46, 213, 115, 0.3) !important;
+  color: #2ed573 !important;
+  background: rgba(46, 213, 115, 0.08) !important;
+}
+
+.scattered-folder-pill-tag {
+  display: inline-block;
+  padding: 1px 6px;
+  background: rgba(255, 165, 2, 0.14);
+  color: #ffa502;
+  border: 1px solid rgba(255, 165, 2, 0.3);
+  border-radius: 4px;
+  font-size: 9.5px;
+  font-weight: 600;
+  margin-right: 5px;
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
+}

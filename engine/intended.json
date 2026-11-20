@@ -1,0 +1,514 @@
+{
+  "version": 1,
+  "folders": {
+    "Personal/VVIET 2022 - 2025/First Bus Kozhikode - Mysore 5 Oct 2022": {
+      "type": "overnight_event",
+      "extend_to": "2022-10-06 04:00:00",
+      "reason": "Kozhikode to Mysore bus trip ending late evening/overnight with QuickTime local atom shift"
+    },
+    "Personal/Model 2020 - 2022/Hi Lite Mall/H lite 18 Jan 2022": {
+      "type": "overnight_event",
+      "extend_to": "2022-01-19 02:00:00",
+      "reason": "VN video editor mall recap video exported at 00:47 AM following the 18 Jan mall outing"
+    },
+    "Personal/VVIET 2022 - 2025/Roaming 12 June 2025": {
+      "type": "overnight_event",
+      "extend_to": "2025-06-13 04:00:00",
+      "reason": "Late night car drive in Mysore ending outside house at 3:07 AM"
+    },
+    "Personal/VVIET 2022 - 2025/Overnight Hangout 27 April 2025": {
+      "type": "overnight_event",
+      "extend_to": "2025-04-28 04:00:00",
+      "reason": "Sunday night hangout extending past midnight into Monday morning"
+    },
+    "Personal/Whoami/Cousins/Overnight Beach 12 March 2022": {
+      "type": "overnight_event",
+      "extend_to": "2022-03-13 06:00:00",
+      "reason": "Overnight beach hangout with cousins past midnight into early morning"
+    },
+    "Personal/Whoami/Cousins/Movies/2018": {
+      "type": "custom_window",
+      "start": "2023-05-18",
+      "end": "2023-05-20",
+      "reason": "Theater outing for Malayalam movie '2018' on May 19, 2023"
+    },
+    "Personal/GHSSK 2019/10th Tour": {
+      "type": "event_bursts",
+      "allow_bursts": true,
+      "reason": "School field trip with authentic camera bursts (_CS)"
+    },
+    "Personal/VVIET 2022 - 2025/My 2nd Year Room": {
+      "type": "event_bursts",
+      "allow_bursts": true,
+      "reason": "Hostel room rapid-fire burst photos of friend (_001 to _090)"
+    },
+    "Family/Aarambharam 29 March 2021": {
+      "type": "extended_event",
+      "start": "2021-03-29",
+      "end": "2021-03-31",
+      "allow_bursts": true,
+      "reason": "Family Aarambharam opening ceremony and next-day follow-up venue photo on 30 March"
+    },
+    "Family/Well cleaning 5 April 2021": {
+      "type": "event_bursts",
+      "allow_bursts": true,
+      "reason": "Burst shots during well cleaning operation"
+    },
+    "Family/Fais House Warming 26 Jan 2025": {
+      "type": "extended_event",
+      "start": "2025-01-05",
+      "end": "2025-01-27",
+      "reason": "Personal relative checkup on work progress on new house prior to housewarming"
+    },
+    "Family/Eid Ul Adha 10 July 2022": {
+      "type": "multi_day_trip",
+      "extend_to": "2022-07-12 12:00:00",
+      "reason": "Extended multi-day Eid Ul Adha family celebration follow-ups"
+    },
+    "Family/Eid Ul Fitr 20 March 2026": {
+      "type": "multi_day_trip",
+      "extend_to": "2026-03-22 23:59:59",
+      "reason": "Extended multi-day Eid Ul Fitr family celebration with relative visits and follow-ups"
+    },
+    "Personal/VVIET 2022 - 2025/Mall of Mysore 21 July 2023": {
+      "type": "overnight_event",
+      "extend_to": "2023-07-22 04:00:00",
+      "reason": "Late night movie screening at Mall of Mysore extending past midnight into July 22 morning"
+    },
+    "Personal/Whoami/Around Zain/Beach 10 Feb 2024": {
+      "type": "overnight_event",
+      "extend_to": "2024-02-11 04:00:00",
+      "reason": "Saturday night beach outing with Zain continuing past midnight into Sunday morning"
+    },
+    "Personal/VVIET 2022 - 2025/First Train Mysore - Kozhikode 20 Jan 2023": {
+      "type": "multi_day_trip",
+      "extend_to": "2023-01-21 23:59:59",
+      "file_count": 59,
+      "allow_bursts": true,
+      "reason": "Overnight train journey from Mysore via Bangalore (transit at Majestic Metro 19:00-19:45 IST) to Kozhikode on 20-21 January 2023. Includes Snapchat-99042225.mp4 captured during the Majestic Metro concourse transit (59 files total)."
+    },
+    "Personal/Banglore 2025 - 2026/New Year Party 2026": {
+      "type": "custom_window",
+      "start": "2025-12-31",
+      "end": "2026-01-02",
+      "reason": "New Year's Eve rooftop celebration on Dec 31 welcoming 2026"
+    },
+    "Personal/VVIET 2022 - 2025/New Year Party 2023": {
+      "type": "custom_window",
+      "start": "2022-12-31",
+      "end": "2023-01-02",
+      "reason": "New Year's Eve party on Dec 31 welcoming 2023 past midnight into Jan 1"
+    },
+    "Personal/VVIET 2022 - 2025/Cooking Day 19 Feb 2025": {
+      "type": "overnight_event",
+      "extend_to": "2025-02-20 02:00:00",
+      "reason": "Late night cooking session starting evening of 19 Feb and finishing after midnight on 20 Feb"
+    },
+    "Personal/VVIET 2022 - 2025/Movies/Oppenheimer 21 July 2023": {
+      "type": "overnight_event",
+      "extend_to": "2023-07-22 02:00:00",
+      "allow_bursts": true,
+      "reason": "Oppenheimer overnight movie show on 21 July 2023 (13 files)"
+    },
+    "Personal/VVIET 2022 - 2025/Vellam Adi 3 Mar 2023": {
+      "type": "overnight_event",
+      "extend_to": "2023-03-04 03:00:00",
+      "reason": "Late night party gathering extending past midnight into 4 March morning"
+    },
+    "Personal/VVIET 2022 - 2025/Sohail Hangout 20 April 2025": {
+      "type": "overnight_event",
+      "extend_to": "2025-04-21 04:00:00",
+      "reason": "Sunday night hangout extending past midnight into early morning Monday 21 April"
+    },
+    "Personal/VVIET 2022 - 2025/Mysore to Kozhikode 21 Nov 2024 Zain & Naan": {
+      "type": "extended_event",
+      "start": "2024-11-21",
+      "end": "2024-12-15",
+      "reason": "Overnight bike journey from Mysore to Kozhikode and subsequent hand injury recovery documentation"
+    },
+    "Personal/Whoami/Around Zain/Beach 2 Feb 2024": {
+      "type": "overnight_event",
+      "extend_to": "2024-02-03 04:00:00",
+      "reason": "Overnight Friday beach ride with Zain extending past midnight into Saturday 3 Feb morning"
+    },
+    "Personal/VVIET 2022 - 2025/Mysore to Kozhikode 21 Feb 2025 Hashim Naan": {
+      "type": "multi_day_trip",
+      "extend_to": "2025-02-22 23:59:59",
+      "reason": "Overnight bike journey departing Mysore on 21 Feb evening and concluding 22 Feb afternoon"
+    },
+    "Personal/VVIET 2022 - 2025/Sohail Room 26 April 2025": {
+      "type": "overnight_event",
+      "extend_to": "2025-04-27 03:00:00",
+      "reason": "Hostel room hangout starting night of 26 April 2025 and extending past midnight into 27 April"
+    },
+    "Personal/VVIET 2022 - 2025/Sohail Room 26 April 2026": {
+      "type": "custom_window",
+      "start": "2025-04-26",
+      "end": "2025-04-27 03:00:00",
+      "reason": "Hostel room hangout on 26–27 April 2025 (folder typed 2026)"
+    },
+    "Personal/Whoami/Eid Ul Fitr 20 March 2026": {
+      "type": "multi_day_trip",
+      "extend_to": "2026-03-21 23:59:59",
+      "reason": "Eid friends celebration and next-day follow-ups (renamed from Eid Ul Adha typo)"
+    },
+    "Personal/Whoami/Eid Ul Fitr 31 March 2025": {
+      "type": "extended_event",
+      "start": "2025-03-28",
+      "end": "2025-04-01 04:00:00",
+      "allow_bursts": true,
+      "reason": "Eid Ul Fitr celebrations with friends including pre-Eid night shopping, Chand Raat beach cruise, and evening photoshoot bursts"
+    },
+    "Personal/VVIET 2022 - 2025/Nexus 25 Oct 2023": {
+      "type": "single_event",
+      "start": "2023-10-25 22:00:00",
+      "end": "2023-10-25 23:00:00",
+      "reason": "Nexus mall rooftop terrace photo session; friend camera timestamps aligned to user Pixel 3 anchor photos"
+    },
+    "Personal/Whoami/Kattans 20 July 2025": {
+      "type": "single_event",
+      "start": "2025-07-20 18:00:00",
+      "end": "2025-07-20 23:00:00",
+      "reason": "Sunday evening bike ride and dinner at Kattans Restaurant Cafe; QuickTime atom splits synced"
+    },
+    "Personal/Whoami/Hangout 19 July 2025 Naan Hashir": {
+      "type": "multi_day_trip",
+      "start": "2025-07-19",
+      "end": "2025-07-20 12:00:00",
+      "reason": "Weekend hangout and bike ride starting Saturday 19 July afternoon and concluding Sunday 20 July morning"
+    },
+    "Personal/VVIET 2022 - 2025/Bannimandap 14 March 2024": {
+      "type": "single_event",
+      "start": "2024-03-14 20:00:00",
+      "end": "2024-03-14 23:00:00",
+      "reason": "Evening hangout and Kati roll dinner at The Dawn Hotel Bannimandap; QuickTime atom split on IMG_1382.MP4 synced"
+    },
+    "Personal/Whoami/Cousins/Malabar Estate 4 August 2021": {
+      "type": "single_event",
+      "start": "2021-08-04 09:00:00",
+      "end": "2021-08-04 16:00:00",
+      "reason": "Day outing with cousins to Malabar Estate rubber plantation; QuickTime atom splits on 5 Samsung MP4 clips synced"
+    },
+    "Personal/VVIET 2022 - 2025/Chamundi 1 July 2024": {
+      "type": "single_event",
+      "start": "2024-07-01 19:00:00",
+      "end": "2024-07-01 22:00:00",
+      "allow_bursts": true,
+      "file_count": 89,
+      "reason": "Evening outing to Chamundi Hill on 1 July 2024 (19:19 to 21:37 IST across iPhone 15 & iPhone XS). Unified with Chamundi New and atom splits normalized."
+    },
+    "Personal/VVIET 2022 - 2025/Banglore 9 - 10 Oct 2024": {
+      "type": "multi_day_trip",
+      "extend_to": "2024-10-12 04:00:00",
+      "reason": "Bangalore trip departing 9 Oct 02:39 AM and returning 12 Oct 03:30 AM arrival"
+    },
+    "Personal/VVIET 2022 - 2025/Banglore 13 - 15 June 2025": {
+      "type": "multi_day_trip",
+      "extend_to": "2025-06-15 23:59:59",
+      "reason": "Bangalore college trip across 13–15 June 2025; stripped legacy duplicate suffixes from 9 unique files"
+    },
+    "Personal/VVIET 2022 - 2025/Bike Burnout 5 July 2023": {
+      "type": "single_event",
+      "start": "2023-07-05 14:00:00",
+      "end": "2023-07-05 22:30:00",
+      "reason": "Afternoon motorcycle burnout photoshoot and evening Snapchat follow-ups; QuickTime atom splits on 3 clips and story clip synced"
+    },
+    "Personal/Kochi 2025/Ameen Room": {
+      "type": "custom_window",
+      "start": "2025-08-19",
+      "end": "2025-08-23 04:00:00",
+      "reason": "Friend Ameen's room hangouts and stays in Kochi across 19–23 August 2025; GPS pin 10° 02' 08.9\" N, 76° 18' 37.6\" E"
+    },
+    "Personal/Kochi 2025/Offenso First Day": {
+      "type": "single_event",
+      "start": "2025-08-20 11:00:00",
+      "end": "2025-08-20 15:00:00",
+      "reason": "First day at Offenso company; morning preparation shoot, arrival, office hours, and lunch break"
+    },
+    "Personal/Kochi 2025/Winners Hostel": {
+      "type": "custom_window",
+      "start": "2025-08-23",
+      "end": "2025-09-11 23:59:59",
+      "allow_bursts": true,
+      "reason": "Hostel room stays and late-night hangouts in Kochi across multiple visits between 23 August and 11 September 2025; GPS pin 10° 01' 45.1\" N, 76° 18' 01.1\" E"
+    },
+    "Personal/Kochi 2025/Offenso": {
+      "type": "custom_window",
+      "start": "2025-08-21",
+      "end": "2025-09-16 23:59:59",
+      "allow_bursts": true,
+      "reason": "Work days and internship at Offenso office in Kochi across multiple dates between 21 August and 16 September 2025; GPS pin 10° 00' 07.2\" N, 76° 18' 13.0\" E"
+    },
+    "Personal/Kochi 2025/Kozhikode to Kochi 7 - 8 Sept 2025": {
+      "type": "multi_day_trip",
+      "start": "2025-09-07",
+      "end": "2025-09-08 12:00:00",
+      "reason": "Train journey from Kozhikode to Kochi Ernakulam South station and morning platform arrival on 7–8 September 2025"
+    },
+    "Personal/Kochi 2025/Kozhikode to Kochi 16 - 18 Aug 2025": {
+      "type": "multi_day_trip",
+      "start": "2025-08-16",
+      "end": "2025-08-19 04:00:00",
+      "reason": "Travel from Kozhikode to Kochi across 16–18 August 2025, including road journey, overnight Edappally railway station stay, arrival, and late-night travel through 04:00 AM on 19 Aug"
+    },
+    "Personal/Kochi 2025/Cafes": {
+      "type": "custom_window",
+      "start": "2025-08-23",
+      "end": "2025-09-11 23:59:59",
+      "allow_bursts": true,
+      "reason": "Late-night hangouts, cafes, and coffee visits across multiple visits between 23 August and 11 September 2025 in Kochi"
+    },
+    "Personal/Kochi 2025/Metro": {
+      "type": "custom_window",
+      "start": "2025-08-25",
+      "end": "2025-09-16 23:59:59",
+      "allow_bursts": true,
+      "reason": "Kochi Metro train rides, station videos, and commute clips between 25 August and 16 September 2025"
+    },
+    "Personal/Kochi 2025/Room Hunt": {
+      "type": "custom_window",
+      "start": "2025-08-19",
+      "end": "2025-08-22 23:59:59",
+      "allow_bursts": true,
+      "reason": "Room hunting visits, room inspections, and hostel search between 19 and 22 August 2025 in Kochi"
+    },
+    "Personal/Kochi 2025/Going Class 9 Sept 2025": {
+      "type": "single_event",
+      "start": "2025-09-09 10:00:00",
+      "end": "2025-09-09 12:00:00",
+      "allow_bursts": true,
+      "reason": "Rapid morning portrait photoshoot and drive on the way to class on 9 September 2025 in Kochi"
+    },
+    "Personal/VVIET 2022 - 2025/Gokulam 4 May 2025": {
+      "type": "custom_window",
+      "start": "2025-05-04 18:00:00",
+      "end": "2025-05-05 01:00:00",
+      "allow_bursts": true,
+      "reason": "Evening drive and photo/video hangout on 4th Main Road and Gokulam Main Road in Mysuru on 4 May 2025, starting from Bannimantap/Kesare and returning late night"
+    },
+    "Personal/VVIET 2022 - 2025/Bannimandap 10 May 2025": {
+      "type": "custom_window",
+      "start": "2025-05-10 20:30:00",
+      "end": "2025-05-11 00:30:00",
+      "allow_bursts": true,
+      "reason": "Evening hangout and drive at Bannimantap / Rajendra Nagar in Mysuru on 10 May 2025, from inbound drive at 20:40 through midnight wrap-up"
+    },
+    "Personal/VVIET 2022 - 2025/Mysore to Kozhikode Naan Sherin": {
+      "type": "custom_window",
+      "start": "2025-06-03 21:00:00",
+      "end": "2025-06-04 08:00:00",
+      "allow_bursts": true,
+      "reason": "Overnight journey from Mysore to Kozhikode with Naan and Sherin on 3–4 June 2025 (13 files), spanning Mysore departure/dinner, Wayanad highway night drive, and Kozhikode morning arrival"
+    },
+    "Personal/VVIET 2022 - 2025/Varuna Lake 7 Nov 2023": {
+      "type": "single_event",
+      "start": "2023-11-07 17:30:00",
+      "end": "2023-11-07 19:00:00",
+      "allow_bursts": true,
+      "reason": "Sunset and evening hangout directly at Varuna Lake on 7 November 2023 following the Thera Para bike ride"
+    },
+    "Personal/VVIET 2022 - 2025/Varuna Lake 19 Nov 2023": {
+      "type": "single_event",
+      "start": "2023-11-19 18:00:00",
+      "end": "2023-11-19 21:00:00",
+      "allow_bursts": true,
+      "reason": "Multi-camera sunset lake hangout, return drive, and evening wrap-up at Varuna Lake on 19 November 2023 (48 files total across Pixel 3, iPhone XS, iPhone 12 Pro, Galaxy A31)"
+    },
+    "Personal/VVIET 2022 - 2025/Varuna Canal 8 Nov 2023": {
+      "type": "single_event",
+      "start": "2023-11-08 20:00:00",
+      "end": "2023-11-08 22:30:00",
+      "allow_bursts": true,
+      "reason": "Night multi-camera photoshoot at Varuna Canal on 8 November 2023 (49 files total across iPhone 13, Pixel 3, Snapchat)"
+    },
+    "Personal/VVIET 2022 - 2025/Varuna Canal 15 Nov 2023": {
+      "type": "single_event",
+      "start": "2023-11-15 12:00:00",
+      "end": "2023-11-15 19:00:00",
+      "allow_bursts": true,
+      "reason": "Sunset and evening canal trail hangout at Varuna Canal on 15 November 2023 (42 files total across Pixel 3, iPhone XS, Galaxy A31, Snapchat)"
+    },
+    "Personal/VVIET 2022 - 2025/Sonu Team Bangalore 12 - 14 March 2025": {
+      "type": "multi_day_event",
+      "start": "2025-03-12 05:00:00",
+      "end": "2025-03-14 02:00:00",
+      "allow_bursts": true,
+      "reason": "Road trip from Mysore to Bangalore across 12-14 March 2025 (24 files total: early morning highway drive clips IMG_9084/9085 on iPhone XS, arrival clips IMG_9088-9092, stay and Koramangala night hangouts IMG_9094-9138, and central Bangalore snaps IMG_9103/9104)"
+    },
+    "Personal/VVIET 2022 - 2025/Movies/Wakanda Forever 22 Nov 2022": {
+      "type": "single_event",
+      "start": "2022-11-22 12:00:00",
+      "end": "2022-11-22 16:00:00",
+      "allow_bursts": true,
+      "reason": "Wakanda Forever matinee movie outing on 22 Nov 2022 (84 files)"
+    },
+    "Personal/VVIET 2022 - 2025/Movies/Avatar 2 22 Dec 2022": {
+      "type": "single_event",
+      "start": "2022-12-22 19:00:00",
+      "end": "2022-12-22 22:00:00",
+      "allow_bursts": true,
+      "reason": "Avatar 2 evening movie outing on 22 Dec 2022 (29 files)"
+    },
+    "Personal/VVIET 2022 - 2025/Movies/Varisu 17 Jan 2023": {
+      "type": "single_event",
+      "start": "2023-01-17 18:30:00",
+      "end": "2023-01-17 22:00:00",
+      "allow_bursts": true,
+      "reason": "Varisu evening movie outing on 17 Jan 2023 (34 files)"
+    },
+    "Personal/VVIET 2022 - 2025/Movies/Romancham 17 Feb 2023": {
+      "type": "overnight_event",
+      "extend_to": "2023-02-18 02:00:00",
+      "allow_bursts": true,
+      "reason": "Romancham evening & late-night movie show on 17 Feb 2023 (27 files)"
+    },
+    "Personal/VVIET 2022 - 2025/Movies/Jailer 14 Aug 2023": {
+      "type": "overnight_event",
+      "extend_to": "2023-08-15 03:00:00",
+      "allow_bursts": true,
+      "reason": "Jailer overnight movie show on 14 Aug 2023 (5 files)"
+    },
+    "Personal/VVIET 2022 - 2025/Movies/RDX 8 Sept 2023": {
+      "type": "single_event",
+      "start": "2023-09-08 20:00:00",
+      "end": "2023-09-08 22:00:00",
+      "allow_bursts": true,
+      "reason": "RDX evening movie outing on 8 Sept 2023 (2 files)"
+    },
+    "Personal/VVIET 2022 - 2025/Movies/Leo 25 Oct 2023": {
+      "type": "single_event",
+      "start": "2023-10-25 18:30:00",
+      "end": "2023-10-25 22:30:00",
+      "allow_bursts": true,
+      "reason": "Leo evening movie outing on 25 Oct 2023 (11 files)"
+    },
+    "Personal/VVIET 2022 - 2025/Movies/Animal 24 Dec 2023": {
+      "type": "single_event",
+      "start": "2023-12-24 12:00:00",
+      "end": "2023-12-24 15:00:00",
+      "allow_bursts": true,
+      "reason": "Animal afternoon matinee show on 24 Dec 2023 (13 files)"
+    },
+    "Personal/VVIET 2022 - 2025/Movies/Neer 28 Dec 2023": {
+      "type": "single_event",
+      "start": "2023-12-28 21:30:00",
+      "end": "2023-12-28 23:00:00",
+      "allow_bursts": true,
+      "reason": "Neer late-night movie show on 28 Dec 2023 (2 files)"
+    },
+    "Personal/VVIET 2022 - 2025/Movies/Brahmayugam 20 Feb 2024": {
+      "type": "overnight_event",
+      "extend_to": "2024-02-21 02:00:00",
+      "allow_bursts": true,
+      "reason": "Brahmayugam overnight movie show on 20 Feb 2024 (22 files)"
+    },
+    "Personal/VVIET 2022 - 2025/Movies/Manjummel Boys 23 Feb 2024": {
+      "type": "single_event",
+      "start": "2024-02-23 20:30:00",
+      "end": "2024-02-24 00:00:00",
+      "allow_bursts": true,
+      "reason": "Manjummel Boys night movie show on 23 Feb 2024 (12 files)"
+    },
+    "Personal/VVIET 2022 - 2025/Movies/Premalu 25 Feb 2024": {
+      "type": "overnight_event",
+      "extend_to": "2024-02-26 02:00:00",
+      "allow_bursts": true,
+      "reason": "Premalu overnight movie show on 25 Feb 2024 (15 files)"
+    },
+    "Personal/VVIET 2022 - 2025/Movies/Aadu Jeevitham 2 April 2024": {
+      "type": "overnight_event",
+      "extend_to": "2024-04-03 02:00:00",
+      "allow_bursts": true,
+      "reason": "Aadu Jeevitham overnight movie show on 2 April 2024 (25 files)"
+    },
+    "Personal/VVIET 2022 - 2025/Movies/Joker 5 Oct 2024": {
+      "type": "overnight_event",
+      "extend_to": "2024-10-06 03:00:00",
+      "allow_bursts": true,
+      "reason": "Joker overnight movie show on 5 Oct 2024 (19 files)"
+    },
+    "Personal/VVIET 2022 - 2025/Movies/Gymkhana 11 April 2025": {
+      "type": "overnight_event",
+      "extend_to": "2025-04-12 02:00:00",
+      "allow_bursts": true,
+      "reason": "Gymkhana overnight movie show on 11 April 2025 (11 files)"
+    },
+    "Personal/VVIET 2022 - 2025/Theatre 27 May 2025": {
+      "type": "single_event",
+      "start": "2025-05-27 21:30:00",
+      "end": "2025-05-27 23:30:00",
+      "allow_bursts": true,
+      "reason": "Late-night movie gathering at theatre in Central Mysuru on 27 May 2025 (22:14-22:31 PM across iPhone 14, iPhone 13, and Galaxy S23)"
+    },
+    "Personal/VVIET 2022 - 2025/Iftaar Night 20 April 2023": {
+      "type": "overnight_event",
+      "extend_to": "2023-04-21 04:00:00",
+      "allow_bursts": true,
+      "reason": "Ramadan 29th Night Iftaar gathering at Kozhikode Beach transitioning into midnight drive to Thamarassery Churam Viewpoint (Wayanad Ghats) across Pixel 3, iPhone 13, and Snapchat (29 files)"
+    },
+    "Personal/VVIET 2022 - 2025/Chamundi 16 Oct 2022": {
+      "type": "single_event",
+      "start": "2022-10-16 10:00:00",
+      "end": "2022-10-16 21:00:00",
+      "allow_bursts": true,
+      "file_count": 67,
+      "reason": "Day outing to Chamundi Hill on 16 October 2022. Consolidated with companion files from Chamundi catch-all."
+    },
+    "Personal/VVIET 2022 - 2025/Chamundi 7 Oct 2023": {
+      "type": "single_event",
+      "start": "2023-10-07 17:00:00",
+      "end": "2023-10-07 20:00:00",
+      "allow_bursts": true,
+      "file_count": 58,
+      "reason": "Evening photoshoot at Chamundi Hill on 7 October 2023. Consolidated with 8 companion files and stripped 5 redundant JPEG re-exports (keeping master HEICs with full EXIF and GPS)."
+    },
+    "Personal/VVIET 2022 - 2025/Chamundi 23 August 2024": {
+      "type": "single_event",
+      "start": "2024-08-23 17:00:00",
+      "end": "2024-08-23 20:00:00",
+      "allow_bursts": true,
+      "file_count": 12,
+      "reason": "Sunset outing to Chamundi on 23 August 2024. Consolidated with Galaxy S23 photo from Chamundi catch-all."
+    },
+    "Personal/VVIET 2022 - 2025/Hukka 18 Oct 2022": {
+      "type": "single_event",
+      "start": "2022-10-18 14:00:00",
+      "end": "2022-10-18 23:00:00",
+      "allow_bursts": true,
+      "file_count": 103,
+      "reason": "Hukka lounge gathering on 18 October 2022 (14:34 to 22:16 IST). Consolidated with 2 companion Snapchat videos from undated Hukka container."
+    },
+    "Personal/VVIET 2022 - 2025/Nabeel Room": {
+      "type": "single_event",
+      "start": "2024-09-05 21:00:00",
+      "end": "2024-09-05 22:30:00",
+      "file_count": 6,
+      "allow_bursts": true,
+      "reason": "Evening visit to Nabeel's room in Satagalli / Gayathripuram, Mysuru on 5 September 2024 (21:10-21:55 IST). Consolidated with 2 companion files from My 2nd Year Room (6 files total)."
+    },
+    "Personal/VVIET 2022 - 2025/Bannimandap 26 July 2023": {
+      "type": "single_event",
+      "start": "2023-07-26 20:00:00",
+      "end": "2023-07-26 22:00:00",
+      "file_count": 12,
+      "allow_bursts": true,
+      "reason": "Evening hangout at Bannimantap Bamboo Bazaar (Sayyaji Rao Road) and return drive to VVIET campus on 26 July 2023 (20:25-21:28 IST). Consolidated 9 files from Bannimandap catch-all with 3 companion Snapchat videos from Hangouts (12 files total)."
+    },
+    "Personal/VVIET 2022 - 2025/Bannimandap 13 Nov 2023": {
+      "type": "single_event",
+      "start": "2023-11-13 13:00:00",
+      "end": "2023-11-13 21:00:00",
+      "file_count": 6,
+      "allow_bursts": true,
+      "reason": "Diwali evening hangout at Bannimantap road junction on 13 November 2023 (afternoon preparation 13:00-14:45 and evening hangout 20:08-20:35 IST). Consolidated 6 files from Bannimandap catch-all."
+    },
+    "Personal/VVIET 2022 - 2025/Bannimandap 18 March 2024": {
+      "type": "single_event",
+      "start": "2024-03-18 20:00:00",
+      "end": "2024-03-18 21:00:00",
+      "file_count": 4,
+      "allow_bursts": true,
+      "reason": "Ramadan evening street food photoshoot and hangout along Sayyaji Rao Road in Bannimantap on 18 March 2024 (20:11-20:30 IST). Consolidated 4 files from Bannimandap catch-all."
+    }
+  }
+}
