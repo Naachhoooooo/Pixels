@@ -8,10 +8,10 @@ Add-Type -AssemblyName System.Windows.Forms
 
 # ── Preset Folder Lists ────────────────────────────────────────────────────────
 $leftTabs = @(
-    "D:\RClone - Active\Personal\Organize\iPhone Camera Uploads",
-    "D:\RClone - Active\Personal\Organize\iPhone Camera Uploads",
-    "C:\Users\Nachoo\Downloads\pixels\reports",
-    "C:\Users\Nachoo\Downloads\pixels\exports",
+    "D:\RClone - Active\Personal\Organize",
+    "D:\RClone - Active\Personal\Organize",    
+    "D:\Projects\Pixels\reports",
+    "D:\Projects\Pixels\exports",
     "C:\Users\Nachoo\Downloads"
 
 )

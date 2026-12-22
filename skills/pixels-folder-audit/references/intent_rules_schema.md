@@ -8,7 +8,7 @@ When codified into `engine/intended.json`, both `anomaly_engine.py` and `inspect
 
 ## 1. File Location & JSON Structure
 
-Location: `c:\Users\Nachoo\Downloads\pixels\engine\intended.json`
+Location: `d:\Projects\Pixels\engine\intended.json`
 
 Root Schema:
 ```json
@@ -108,3 +108,4 @@ Root Schema:
   "reason": "School field trip with authentic camera bursts (_CS)"
 }
 ```
+

@@ -20,8 +20,10 @@ reports/
 *.csv
 *.part
 
-# Large Verification Manifests
+# Large Verification Manifests & Generated Codebase/State Dumps
 engine/manifest.json
+folderizer/state.json
+replicator/codebase.txt
 
 # Environment Variables & Secrets
 .env

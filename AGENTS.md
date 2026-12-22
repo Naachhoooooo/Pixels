@@ -1,123 +1,118 @@
-# Project Pixels: Memory Library & Anomaly Engine Rules
+# Project Pixels — Centralized Operational Manual & Rules
 
-Operational principles, forensic rules, safety protocols, and data contracts for **Project Pixels** (curating memories primarily in `D:\RClone - Active`).
+**Project Pixels** is a forensic memory curation, metadata repair, synchronization, and library verification suite for **`D:\RClone - Active`**, rooted at **`d:\Projects\Pixels`**.
 
 ---
 
 ## 1. Prime Directives: Safety, Approval & Privacy
 
-### 1.1 Never Touch Anything Without Explicit Approval
-- **Zero Assumptions**: Never guess intent or proceed with modifications based on assumptions.
-- **Strict Approval Gate**: Never move, rename, delete, touch, or write metadata to any file or folder unless **each specific operation or curated batch is explicitly reviewed and approved by the user**.
-- **Action Presentation Protocol**: Always clearly present proposed changes before touching anything:
+### 1.1 Never Touch Media Without Explicit Approval
+- **Zero Assumptions**: Never guess user intent or modify files/folders based on assumptions.
+- **Strict Approval Gate**: Never move, rename, delete, touch, or write metadata to any media file or folder in `D:\RClone - Active` unless **each specific operation or curated batch is explicitly reviewed and approved by the user**.
+- **Action Presentation Protocol**: Always present proposed changes before touching anything:
   - Source path vs. Destination path
   - Current metadata / filename vs. Proposed change
-  - Exact command(s) to be executed
-- **Zero Data Loss Guarantee**: Never delete media files (`Remove-Item`). All operations must be non-destructive, using quarantine/isolation directories or metadata updates.
+  - Exact PowerShell command(s) to execute
+- **Zero Data Loss Guarantee**: Never delete media files (`Remove-Item`). All operations must be non-destructive, using quarantine/isolation directories or reversible metadata updates.
 
 ### 1.2 Step-by-Step Execution for Universal Gallery Sorting
-- **The Ultimate Goal**: Curate a forensically reliable set of memories achieving **flawless chronological and spatial sorting across modern gallery platforms (Google Photos, Immich, Apple Photos, Synology Photos, etc.)**.
-- **Extra-Precise Standards**: Sorting depends strictly on valid embedded timestamps (`DateTimeOriginal`, QuickTime `CreateDate`), proper timezone offsets (`-api QuickTimeUTC=1`), and coherent event windows. Execute step-by-step; never bulk-edit blindly.
+- **Ultimate Goal**: Curate a forensically reliable memory library achieving **flawless chronological and spatial sorting across modern gallery platforms** (Google Photos, Immich, Apple Photos, Synology Photos).
+- **Precision Standards**: Sorting depends on valid embedded timestamps (`DateTimeOriginal`, QuickTime `CreateDate`), proper timezone offsets (`-api QuickTimeUTC=1`), and coherent event windows. Execute step-by-step; never bulk-edit blindly.
 
-### 1.3 Strict Privacy Guardrails: Media Viewing Restricted
-- **Do Not View Media Unless Explicitly Approved**: The assistant must **NEVER** view, preview, render, or inspect image or video files (e.g., via `view_file` on binary media, thumbnails, or image rendering tools) unless the user has explicitly requested or approved viewing that specific media file.
-- **Confirm Before Viewing**: Never assume approval to inspect personal memories. If visual inspection is genuinely required to disambiguate an issue, explicitly confirm first.
-- **Metadata-First Operations**: Perform all forensic analysis, sorting, and diagnostic work strictly through metadata, scan CSVs, ExifTool stdout, file attributes, and directory structures.
+### 1.3 Strict Privacy Guardrails (Media Viewing Restricted)
+- **Do Not View Media Unless Explicitly Approved**: Never view, preview, render, or inspect personal image or video files unless the user has explicitly requested or approved viewing that specific file.
+- **Confirm Before Viewing**: Never assume approval to inspect personal memories. If visual inspection is genuinely needed to disambiguate an issue, explicitly confirm first.
+- **Metadata-First Operations**: Perform all forensic analysis, sorting, and diagnostics strictly through metadata, scan CSVs, ExifTool stdout, file attributes, and directory structures.
 
 ### 1.4 Strict Separation: Data in Artifacts, Explanation in Chat
 - **Data Strictly in Artifacts**: All datasets, forensic rosters, metadata tables, file path listings, diffs, and PowerShell command blocks must reside exclusively inside a dedicated **IDE Markdown Artifact**.
-- **Chat Strictly for Conversation & Explanation**: The chat must be reserved strictly for natural pair-programming dialogue, conceptual explanations, analytical reasoning, and requesting approvals. Never paste data dumps, path rosters, or scripts directly into chat.
-- **Side-by-Side Workflow**: The chat provides context and next steps with a clickable link to the artifact; the artifact holds scannable tables, checklists (`- [ ]`), and remediation proposals for review.
+- **Chat Strictly for Conversation & Explanation**: Reserve chat for natural pair-programming dialogue, conceptual explanations, analytical reasoning, and requesting approvals. Never paste raw data dumps, path rosters, or bulk command scripts directly into chat.
+- **Side-by-Side Workflow**: Chat provides context, findings summary, and next steps with clickable links to the artifact; the artifact holds scannable tables, checklists (`- [ ]`), and remediation proposals for review.
 
 ---
 
-## 2. System Architecture & The 7 Engine Modules
+## 2. Unified Workspace Architecture (`d:\Projects\Pixels`)
 
-Pipeline located in `c:\Users\Nachoo\Downloads\pixels\engine`:
+### 2.1 Core Forensic Pipeline (`engine/`)
+Run end-to-end via `python d:\Projects\Pixels\engine\run.py` (or `Workflow.cmd`).
 
 | Module | Core Function & Responsibility | Outputs / Artifacts |
 | :--- | :--- | :--- |
-| **1. `metadata_scanner.py`** | High-throughput metadata extraction via persistent ExifTool daemon (`-stay_open`). Classifies files into `has_date`, `no_date`, `corrupted`, or `missing`. | `reports/scan full *.csv`, `scan no date *.csv`, `scan no gps *.csv`, `scan summary *.txt` |
-| **2. `scan_cache.py`** | Scan fingerprint cache `(path, size, mtime_ns)` with BLAKE3 / SHA-256. Bypasses ExifTool re-runs on unchanged files. | `cache/anomaly/scan_manifest.json` |
-| **3. `anomaly_engine.py`** | Vectorized forensic analysis engine evaluating the 6 detection engines (E1–E6 + E7). Deduplicates with SHA-1 anomaly IDs and suppresses false positives. | `reports/anomaly report *.csv` |
-| **4. `html_generator.py`** | Interactive Analyst Console dashboard compiler with cached thumbnails (`cache/anomaly/`) and `pixels://` protocol execution. | `reports/anomaly report *.html` |
-| **5. `folder_verification.py`** | Cryptographic verification engine computing SHA-256 tree fingerprints for media folders against baseline. | `reports/folder verification *.html`, updates `manifest.json` |
-| **6. `heatmap.py`** | Library Risk Treemap visualizer using Plotly. $\text{Score} = (10 \times \text{High}) + (5 \times \text{Medium}) + (1 \times \text{Low/Info})$. | `reports/heatmap *.html` |
-| **7. `folder_indexer.py`** | Instant folder catalog & hierarchy tree generator. Pre-computes event windows, EXIF spans, and item counts for $O(1)$ lookups. | `reports/folders index *.json`, `folders tree *.txt`, `folders tree *.json` |
+| **`metadata_scanner.py`** | Persistent ExifTool daemon (`-stay_open`) extraction classifying `has_date`, `no_date`, `corrupted`, `missing`. | `reports/scan full *.csv`, `scan no date *.csv`, `scan no gps *.csv`, `scan summary *.txt` |
+| **`scan_cache.py`** | Fingerprint cache `(path, size, mtime_ns)` with BLAKE3 / SHA-256 to skip unchanged files. | `cache/anomaly/scan_manifest.json` |
+| **`anomaly_engine.py`** | Vectorized forensic analysis across E1–E7 with SHA-1 anomaly IDs, `intended.json`, `exclude_folders.json`, and `triage_state.json`. | `reports/anomaly report *.csv` |
+| **`html_generator.py`** | Interactive Analyst Console dashboard compiler with cached thumbnails (`cache/anomaly/`) and `pixels://` protocol actions. | `reports/anomaly report *.html` |
+| **`folder_indexer.py`** | Pre-computes folder catalog, hierarchy tree, event windows, EXIF spans, and item counts for $O(1)$ lookups. | `reports/folders index *.json`, `folders tree *.txt`, `folders tree *.json` |
+| **`folder_verification.py`** | Computes SHA-256 tree fingerprints per folder against baseline state. | `reports/folder verification *.html`, updates `engine/manifest.json` |
+| **`heatmap.py`** | Library Risk Treemap visualizer ($\text{Score} = 10\times\text{High} + 5\times\text{Medium} + 1\times\text{Low/Info}$). | `reports/heatmap *.html` |
+| **`run.py`** | Orchestrator: cleans old reports, auto-imports newer `triage_state*.json` & `manifest*.json` from `~/Downloads`, runs Stages 1–4. | Full report bundle in `reports/` |
+| **`registry/`** | Windows `pixels://` protocol handler (`pixels_handler.ps1`, `install_pixels_protocol.ps1`). Restricted to `D:\RClone - Active`. | Desktop action bridge from HTML dashboard |
 
-> **Pipeline Orchestrator (`run.py`)**: Sequentially cleans previous reports, checks `Downloads` for newer `triage_state.json` and `manifest.json`, discovers the newest scan CSV via `locate_newest_scan()`, executes `folder_indexer.py`, and runs the full pipeline end-to-end.
+### 2.2 Companion Apps & CLI Utilities
 
----
-
-## 3. The 6 Anomaly Detection Engines (Forensic Analysis Rules)
-
-Strictly follow the detection logic and thresholds of `anomaly_engine.py`:
-
-### E1: Temporal Drift Engine
-- **Principle**: True capture date must match folder chronological window (`DD Mon YYYY`, `YYYY - YYYY`, `D - D Mon YYYY`, `DD.MM.YYYY`, `YYYY`).
-- **Logic**: Compares EXIF date (`dt`) with folder window `[folder_start, folder_end]`.
-- **Severity**: `High` ($> 30$d outside window), `Medium` ($> 2$d), `Low` ($\le 2$d).
-- **Remediation**: Check `find_matching_event_folder()`. If matching event exists ($\le 14$d or shared parent), offer **Option A**: Move file (`Move-Item -LiteralPath ...`). Offer **Option B**: Rewrite EXIF to match folder (`exiftool [-api QuickTimeUTC=1] "-AllDates=YYYY:MM:DD 12:00:00"`).
-
-### E2: Filename + Burst Engine
-- **Principle**: Camera filenames (`PXL_`, `IMG_`, `VID_`, `DSC_`, `*-WA*`) reflect capture time. Discrepancies indicate re-exports or clock drift.
-- **Logic**: Filename date vs EXIF date conflict $\ge 2$d (`Medium`) or $> 60$d (`High`). Bursts: $\ge 8$ files in a folder sharing the exact same second (`info`).
-- **Remediation**: **Option A**: Rename from EXIF (`exiftool [-api QuickTimeUTC=1] "-FileName<DateTimeOriginal" -d "%Y%m%d_%H%M%S%%-c.%%e"` or `QuickTime:CreateDate`). **Option B**: Rewrite EXIF from filename (`exiftool [-api QuickTimeUTC=1] "-AllDates<filename"`).
-
-### E3: Geolocation Engine
-- **Principle**: Photos in an event folder should share geographic proximity.
-- **Logic**: DBSCAN ($\epsilon = 100\text{ km}$). Noise points (`-1`) $\rightarrow$ `High`; minority clusters $\rightarrow$ `Medium`. Impossible Travel: consecutive files in same folder with distance $\ge 10\text{ km}$ and speed $> 900\text{ km/h}$ $\rightarrow$ `High`.
-- **Remediation**: Strip corrupted GPS tags via `exiftool -gps:all= "<filepath>"`.
-
-### E4: Folder Structure Engine
-- **Principle**: Balanced directory density and clean event boundaries.
-- **Logic**: Thin folders (file count log-normal $z$-score $< -1.5$, `Low`). Deep leaf (single-file leaf at depth $> 4$, `Low`). Mixed content (non-media mixed with $> 5$ media items, `Medium`). Overlapping windows (sibling folders overlapping $> 7$d, `Medium`).
-- **Remediation**: Consolidate thin folders; move non-media files to document storage.
-
-### E5: Metadata Integrity Engine
-- **Principle**: 3-Way verification of Filename Date, Folder Date Window, and EXIF Date.
-- **Logic**: Score 2 (Filename $\neq$ EXIF $\neq$ Folder) $\rightarrow$ `High`. Score 1 (Single conflict) $\rightarrow$ `Low`/`Medium`. Batch-Export Fingerprint: $\ge 5$ files sharing exact same second timestamp $\rightarrow$ `Medium`.
-- **Remediation**: Score 2: rewrite EXIF from filename. Score 1: rename filename or move folder.
-
-### E6: Sequence & Gap Engine
-- **Principle**: Event folders have continuous timelines. Breaks suggest generic catch-all folders.
-- **Logic**: Catch-all: folders spanning $> 180$d with $\ge 3$ gaps of $\ge 14$d (`Medium`, excludes whitelisted names like `camera roll`, `gallery`, `dcim`). Screenshot leak: screenshots inside camera roll ($\ge 5$ camera media items, `Low`).
-- **Remediation**: Split catch-all folders into discrete event albums; isolate screenshots.
-
-*(Extension E7 Scattered Dates)*: Aggregates media files sharing capture day scattered across $> 1$ generic folder (`PG`, `College`, `Hangouts`, `Whatsapp Media`, etc.) and suggests consolidation.
+| Component | Path | Purpose |
+| :--- | :--- | :--- |
+| **Exify** | `exify/app.py` (`Run Exify.cmd`) | PyWebView desktop UI for folder EXIF verification, single-file EXIF editing, date syncing, and contact sheets. |
+| **Metadata Sync** | `metadata sync/app.py` (`Run MetadataSync.cmd`) | Flask web UI for inspecting and synchronizing media EXIF/QuickTime timestamps. |
+| **Folderizer** | `folderizer/run.py` | Local/LAN swipe-based web app for sorting catch-all/unorganized folders into event directories. |
+| **iOS Syncer** | `ios syncer/` (`ios-syncer` CLI) | Read-only AFC/HouseArrest iPhone media & document sync over USB/Wi-Fi with SQLite WAL delta tracking and Live Photo pairing. |
+| **Replicator** | `replicator/run.py` | Async RClone local/cloud mirror, sync, and deduplication engine (`--local-sync`, dedupe workflows). |
+| **Motion Binder** | `motion_binder.py` | Binds Apple Live Photo pairs (`.HEIC`/`.JPG` + `.MOV`) into Google/Samsung Motion Photos with XMP metadata. |
+| **Collision Fixer** | `fix_collision.py` | Detects & resolves duplicate suffixes (`(1)`, `(2)`, `- Copy`, `_1`) using 2-stage BLAKE2b hashing and dry-run previews. |
+| **Tree & Storage Tools** | `local_tree_report.py`, `rclone_tree_report.py`, `get_extensions.py`, `gdrive_ownership_inspector.py` | Directory size/hash tree reports, extension telemetry, and Google Drive non-owned file auditing. |
+| **Launchers** | `Workflow.cmd`, `Sorting.cmd` | Opens Windows Terminal pipeline tabs (`Engine`, `Replicator`, `Downloads`) and split Explorer triage windows. |
 
 ---
 
-## 4. Scan CSV & Fast Folder Catalog Protocols
+## 3. Centralized Skills Architecture (`skills/` via `.agents/skills.json`)
 
-### Dynamic Discovery of `reports/scan_full_*.csv`
-- Always discover the **latest scan CSV** by sorting `reports/scan_full_*.csv` by modification time descending. Never hardcode timestamps.
-- **12 Schema Columns**: `filepath`, `filename`, `folder`, `extension`, `category`, `status`, `DateTimeOriginal`, `MediaCreateDate`, `CreateDate`, `GPSDateStamp`, `GPSPosition`, `error_message`.
-- **EXIF Date Priority**: $\text{DateTimeOriginal} \rightarrow \text{MediaCreateDate} \rightarrow \text{CreateDate} \rightarrow \text{GPSDateStamp}$. Null / sentinel values rejected: `0000:00:00`, `1904:01:01`, `1970:01:01`, or years $< 1980$.
+All procedural runbooks live in **`d:\Projects\Pixels\skills\`** and are auto-discovered via **`.agents/skills.json`**. Activate the matching skill before executing its workflow:
 
-### Fast Folder Catalog & Tree Indexes (`folders_index.json` & `folders_tree.txt`)
-- **`reports/folders_index.json`**: Pre-indexed flat catalog mapping every folder path to its leaf name, parent, depth, inferred event window, actual EXIF spans, and item counts for instant $O(1)$ lookups and collision checks.
-- **`reports/folders_tree.txt` & `.json`**: Pre-computed visual tree structure of the full library hierarchy for checking parent/child boundaries and fragmentation.
-- **Auto-Updating**: Refreshed automatically during Stage 2.5 of `run.py` via `folder_indexer.py`.
+| Skill | Path | When to Use |
+| :--- | :--- | :--- |
+| **`pixels-folder-audit`** | [`skills/pixels-folder-audit/SKILL.md`](skills/pixels-folder-audit/SKILL.md) | Auditing dated event folders, QuickTime MP4 atom splits, contact sheet correlation, and codifying rules in `engine/intended.json`. |
+| **`pixels-anomaly-triage`** | [`skills/pixels-anomaly-triage/SKILL.md`](skills/pixels-anomaly-triage/SKILL.md) | Triaging E1–E7 anomaly reports, diagnosing engine false positives, updating `triage_state.json`, `intended.json`, and `exclude_folders.json`. |
+| **`pixels-metadata-repair`** | [`skills/pixels-metadata-repair/SKILL.md`](skills/pixels-metadata-repair/SKILL.md) | Fixing `no_date` / `no_gps` files, QuickTime UTC shifts, `Exify`, `Metadata Sync`, `motion_binder.py` Live Photos, and `fix_collision.py` suffix duplicates. |
+| **`pixels-library-organizer`** | [`skills/pixels-library-organizer/SKILL.md`](skills/pixels-library-organizer/SKILL.md) | Resolving E7 scattered dates and E6 catch-all folders using `Folderizer`, `folders index/tree`, and safe batch consolidation. |
+| **`pixels-sync-and-verify`** | [`skills/pixels-sync-and-verify/SKILL.md`](skills/pixels-sync-and-verify/SKILL.md) | Running `ios syncer`, `replicator` local/cloud sync, `gdrive_ownership_inspector.py`, and cryptographic `folder_verification.py` (`manifest.json`). |
 
 ---
 
-## 5. Triage State & Exclusion Governance
+## 4. The 7 Anomaly Detection Engines (E1–E7)
 
-1. **Persistent Triage State (`engine/triage_state.json`)**: Any finding marked `"status": "false-positive"` is suppressed during anomaly runs. Never re-flag suppressed anomaly IDs.
-2. **Folder Exclusions (`engine/exclude_folders.json`)**: Explicitly ignored paths (e.g. `Family\Afiya's Data`, `Family\Old memories (20es)`). Skip during analysis.
-3. **Downloads Synchronization**: `run.py` automatically imports newer `~/Downloads/triage_state*.json` and `~/Downloads/manifest*.json` into `engine/` before scanning.
+1. **E1 Temporal Drift**: Compares EXIF `dt` against folder window (`[folder_start, folder_end]` + `intended.json`). `High` ($>30$d), `Medium` ($>2$d), `Low` ($\le 2$d). Suggests moving to `find_matching_event_folder()` or rewriting EXIF.
+2. **E2 Filename + Burst**: Flags filename date vs. EXIF conflict ($\ge 2$d `Medium`, $>60$d `High`) and bursts ($\ge 8$ files sharing the exact second, `info`, suppressed by `allow_bursts: true`).
+3. **E3 Geolocation**: DBSCAN ($\epsilon = 100\text{ km}$, `min_samples=2`) per folder (`-1` noise $\rightarrow$ `High`, minority cluster $\rightarrow$ `Medium`) + impossible travel ($\ge 10\text{ km}$ at $>900\text{ km/h}$ $\rightarrow$ `High`).
+4. **E4 Folder Structure**: Thin folders (log-normal $z < -1.5$, `Low`), single-file deep leaf (`depth > 4`, `Low`), mixed non-media with $>5$ media (`Medium`), overlapping sibling windows ($>7$d, `Medium`).
+5. **E5 Metadata Integrity**: 3-way Filename vs. EXIF vs. Folder check (Score 2 $\rightarrow$ `High`, Score 1 $\rightarrow$ `Low`) + batch-export shared timestamp ($\ge 5$ files at exact same second, `Medium`).
+6. **E6 Sequence & Gap**: Catch-all folders ($>180$d span with $\ge 3$ gaps $>14$d, `Medium`, excluding whitelisted names) + screenshot leaks inside camera folders ($\ge 5$ camera files, `Low`).
+7. **E7 Scattered Dates**: Groups same-day media scattered across $>1$ folder ($\ge 3$ files) and recommends consolidation into the primary non-generic event folder.
+
+---
+
+## 5. Data Contracts & Governance Protocols
+
+### Scan CSV & Folder Catalog
+- Always discover the **latest scan CSV** in `reports/` by sorting `scan full *.csv` (or `scan_full_*.csv`) by modification time descending.
+- **EXIF Date Priority**: `DateTimeOriginal` $\rightarrow$ `CreateDate` $\rightarrow$ `MediaCreateDate` $\rightarrow$ `GPSDateStamp` (rejects `0000:00:00`, `1904:01:01`, `1970:01:01`, or years $<1980$).
+- **Fast Folder Lookups**: Use `reports/folders index *.json` and `reports/folders tree *.txt` / `.json` for $O(1)$ hierarchy and span lookups.
+
+### Governance Files (`engine/`)
+- **`engine/intended.json`**: Declarative ground-truth overrides (`overnight_event`, `multi_day_trip`, `multi_day_event`, `single_event`, `custom_window`, `extended_event`, `event_bursts` / `allow_bursts`).
+- **`engine/triage_state.json`**: Persistent Analyst Console decisions (`false-positive` suppression). Supports both `<engine_id>::<filepath>` keys and 12-char SHA-1 anomaly IDs.
+- **`engine/exclude_folders.json`**: Explicitly ignored folder prefixes (e.g. `Family\Afiya's Data`, `Family\Old memories (20es)`).
+- **Downloads Sync**: `run.py` automatically imports newer `~/Downloads/triage_state*.json` and `~/Downloads/manifest*.json` into `engine/` before scanning.
 
 ---
 
 ## 6. Safe Operations & PowerShell Standards
 
-- **Always use `-LiteralPath`**:
+- **Always use `-LiteralPath`** on all PowerShell file operations (prevents wildcard bugs on `[...]` brackets):
   ```powershell
   Move-Item -LiteralPath "D:\RClone - Active\Path [With Brackets]\File.jpg" -Destination "D:\RClone - Active\Target\"
   ```
-- **Safety Pre-Check for High Severity**: Prepend SHA-256 validation before modification:
+- **SHA-256 Pre-Check for High Severity / Mutations**:
   ```powershell
   Get-FileHash -LiteralPath "<file>" -Algorithm SHA256 ; <remediation_command>
   ```
-- **QuickTime UTC Flag**: Always append `-api QuickTimeUTC=1` for video formats (`.mp4`, `.mov`, `.3gp`, `.m4v`).
+- **QuickTime UTC Flag**: Always pass `-api QuickTimeUTC=1` when reading or writing video timestamps (`.mp4`, `.mov`, `.3gp`, `.m4v`), plus `-api LargeFileSupport=1` for large video files.

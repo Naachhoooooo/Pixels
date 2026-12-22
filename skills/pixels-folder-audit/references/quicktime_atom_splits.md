@@ -96,3 +96,4 @@ exiftool -api QuickTimeUTC=1 -s -G1 -time:all "<filepath>"
 ```
 
 This guarantees 100% universal chronological sorting across all gallery engines.
+

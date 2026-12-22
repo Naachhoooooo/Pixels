@@ -6,7 +6,7 @@
       "extend_to": "2022-10-06 04:00:00",
       "reason": "Kozhikode to Mysore bus trip ending late evening/overnight with QuickTime local atom shift"
     },
-    "Personal/Model 2020 - 2022/Hi Lite Mall/H lite 18 Jan 2022": {
+    "Personal/Model 2020 - 2022/H lite 18 Jan 2022": {
       "type": "overnight_event",
       "extend_to": "2022-01-19 02:00:00",
       "reason": "VN video editor mall recap video exported at 00:47 AM following the 18 Jan mall outing"
@@ -135,11 +135,6 @@
       "type": "multi_day_trip",
       "extend_to": "2025-02-22 23:59:59",
       "reason": "Overnight bike journey departing Mysore on 21 Feb evening and concluding 22 Feb afternoon"
-    },
-    "Personal/VVIET 2022 - 2025/Sohail Room 26 April 2025": {
-      "type": "overnight_event",
-      "extend_to": "2025-04-27 03:00:00",
-      "reason": "Hostel room hangout starting night of 26 April 2025 and extending past midnight into 27 April"
     },
     "Personal/VVIET 2022 - 2025/Sohail Room 26 April 2026": {
       "type": "custom_window",

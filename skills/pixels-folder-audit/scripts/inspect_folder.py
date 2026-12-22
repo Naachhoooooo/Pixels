@@ -23,7 +23,7 @@ def find_project_root() -> str:
         if os.path.exists(os.path.join(curr, "engine")) and os.path.exists(os.path.join(curr, "reports")):
             return curr
         curr = os.path.dirname(curr)
-    return r"c:\Users\Nachoo\Downloads\pixels"
+    return r"d:\Projects\Pixels"
 
 PROJECT_ROOT = find_project_root()
 ENGINE_DIR = os.path.join(PROJECT_ROOT, "engine")

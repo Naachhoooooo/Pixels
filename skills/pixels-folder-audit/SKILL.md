@@ -110,11 +110,8 @@ For any video file (`.mov`, `.mp4`) flagged as an outlier:
    - Never execute without the user replying with confirmation.
 3. **Execute Non-Destructively**:
    - Run the approved PowerShell commands with `-LiteralPath` and SHA-256 pre/post validation.
-4. **Codify Persistent Intent in `engine/intended.json`**:
-   - Codify the folder rule so future scans and the anomaly engine permanently recognize the folder's real-world dynamic.
-   - Update `engine/inspect_dated_folders.py` known handled set.
 5. **Update Master Dossier**:
-   - Record the cleared folder and actions in `library_wide_cross_examination_dossier.md`.
+   - Record the cleared folder and actions in `references/library_wide_cross_examination_dossier.md`.
 
 ---
 
@@ -124,6 +121,7 @@ When a folder's real-world boundary is confirmed with the user, codify it using 
 
 | Rule Type | When to Use | JSON Structure |
 | :--- | :--- | :--- |
+| `single_event` | Single-day or fixed-hours outing with explicit start/end timestamps. | `{"type": "single_event", "start": "YYYY-MM-DD HH:MM:SS", "end": "YYYY-MM-DD HH:MM:SS", "allow_bursts": true, "reason": "..."}` |
 | `overnight_event` | Single outing extending past midnight into the early morning of the next day. | `{"type": "overnight_event", "extend_to": "YYYY-MM-DD 04:00:00", "reason": "..."}` |
 | `multi_day_trip` | Continuous multi-day journey, vacation, or festival trip spanning multiple days. | `{"type": "multi_day_trip", "extend_to": "YYYY-MM-DD HH:MM:SS", "reason": "..."}` |
 | `extended_event` | Function or life event with preparation, pre-visits, or recovery period across days/weeks. | `{"type": "extended_event", "start": "YYYY-MM-DD", "end": "YYYY-MM-DD", "reason": "..."}` |
@@ -139,3 +137,4 @@ When a folder's real-world boundary is confirmed with the user, codify it using 
 - **QuickTime Atom Splits Deep-Dive**: [`references/quicktime_atom_splits.md`](./references/quicktime_atom_splits.md)
 - **Intent Rules Schema Specification**: [`references/intent_rules_schema.md`](./references/intent_rules_schema.md)
 - **Master Tracking Dossier**: [`references/library_wide_cross_examination_dossier.md`](./references/library_wide_cross_examination_dossier.md)
+

@@ -194,7 +194,7 @@ def extract_folder_window(folder_leaf: str) -> tuple[pd.Timestamp | None, pd.Tim
         try:
             start_date = dparser.parse(f"{d_start} {month} {year}", fuzzy=False)
             end_date = dparser.parse(f"{d_end} {month} {year}", fuzzy=False)
-            return start_date - pd.Timedelta(days=1), end_date + pd.Timedelta(days=1)
+            return start_date - pd.Timedelta(days=1), end_date + pd.Timedelta(days=1, hours=23, minutes=59, seconds=59)
         except (ValueError, OverflowError):
             pass
 
@@ -205,7 +205,7 @@ def extract_folder_window(folder_leaf: str) -> tuple[pd.Timestamp | None, pd.Tim
         if len(y) == 2: y = "20" + y
         try:
             date_obj = dparser.parse(f"{d} {m} {y}", fuzzy=False)
-            return date_obj - pd.Timedelta(days=1), date_obj + pd.Timedelta(days=1)
+            return date_obj - pd.Timedelta(days=1), date_obj + pd.Timedelta(days=1, hours=23, minutes=59, seconds=59)
         except (ValueError, OverflowError):
             pass
 
@@ -214,7 +214,7 @@ def extract_folder_window(folder_leaf: str) -> tuple[pd.Timestamp | None, pd.Tim
     if m_num_date:
         try:
             date_obj = dparser.parse(m_num_date.group(0), dayfirst=True, fuzzy=False)
-            return date_obj - pd.Timedelta(days=1), date_obj + pd.Timedelta(days=1)
+            return date_obj - pd.Timedelta(days=1), date_obj + pd.Timedelta(days=1, hours=23, minutes=59, seconds=59)
         except (ValueError, OverflowError):
             pass
 
@@ -316,12 +316,18 @@ def load_data(path: str, intended_file: str | None = None) -> pd.DataFrame:
             norm_rule = rule_path.replace("\\", "/").rstrip("/").lower()
             if norm_fpath.endswith(norm_rule):
                 r_type = rule.get("type")
-                if r_type in ("overnight_event", "multi_day_trip") and rule.get("extend_to"):
-                    ext_dt = pd.to_datetime(rule["extend_to"])
-                    end_w = max(end_w, ext_dt) if end_w is not None else ext_dt
-                elif r_type in ("custom_window", "extended_event") and rule.get("start") and rule.get("end"):
+                if rule.get("start") and rule.get("end"):
                     start_w = pd.to_datetime(rule["start"])
-                    end_w = pd.to_datetime(rule["end"])
+                    end_raw = str(rule["end"]).strip()
+                    end_w = pd.to_datetime(end_raw)
+                    if len(end_raw) == 10:
+                        end_w = end_w + pd.Timedelta(hours=23, minutes=59, seconds=59)
+                elif r_type in ("overnight_event", "multi_day_trip", "multi_day_event") and rule.get("extend_to"):
+                    ext_raw = str(rule["extend_to"]).strip()
+                    ext_dt = pd.to_datetime(ext_raw)
+                    if len(ext_raw) == 10:
+                        ext_dt = ext_dt + pd.Timedelta(hours=23, minutes=59, seconds=59)
+                    end_w = max(end_w, ext_dt) if end_w is not None else ext_dt
                 break
         folder_win_map[fpath] = (start_w, end_w)
     
@@ -935,7 +941,7 @@ class ScatteredDatesEngine(AnomalyEngine):
                 for f in group['filepath']:
                     f_dir = os.path.dirname(str(f))
                     if f_dir != dest_dir:
-                        cmds.append(f'Move-Item -Path "{f}" -Destination "{dest_dir}"')
+                        cmds.append(f'Move-Item -LiteralPath "{f}" -Destination "{dest_dir}\\"')
                 
                 full_cmd = " ||| ".join(cmds)
                 
@@ -1025,7 +1031,10 @@ def run_analysis(args: argparse.Namespace):
             progress.update(task, description=f"Evaluating [cyan]{name}[/]")
             results = engine.run(df)
             if suppressed_ids:
-                results = [r for r in results if r.id not in suppressed_ids]
+                results = [
+                    r for r in results
+                    if r.id not in suppressed_ids and f"{r.engine_id}::{r.filepath}" not in suppressed_ids
+                ]
             engine_count = len(results)
             running_total += engine_count
             all_results.extend(results)
