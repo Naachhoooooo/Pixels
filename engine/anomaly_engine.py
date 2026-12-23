@@ -240,7 +240,55 @@ def haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
 #   DATA LOADING
 # ----------------------------------------------------------------
 
-def load_data(path: str, intended_file: str | None = None) -> pd.DataFrame:
+def load_places(places_file: str | None = None) -> list[dict]:
+    """Load named geofence anchors from places.json."""
+    if places_file is None:
+        default_places = os.path.join(os.path.dirname(os.path.abspath(__file__)), "places.json")
+        if os.path.exists(default_places):
+            places_file = default_places
+
+    if not places_file or not os.path.exists(places_file):
+        return []
+
+    try:
+        with open(places_file, "r", encoding="utf-8") as f:
+            raw = json.load(f).get("places", [])
+        places = []
+        for entry in raw:
+            if not isinstance(entry, dict) or "name" not in entry or "lat" not in entry or "lon" not in entry:
+                continue
+            places.append({
+                "id": str(entry.get("id") or entry["name"]).strip(),
+                "name": str(entry["name"]).strip(),
+                "lat": float(entry["lat"]),
+                "lon": float(entry["lon"]),
+                "radius_km": float(entry.get("radius_km", 2.0)),
+                "tags": [str(t).lower() for t in entry.get("tags", [])],
+                "aliases": [str(a).lower() for a in entry.get("aliases", [])],
+            })
+        if places:
+            log.info("  Loaded %d geofence place(s) from %s", len(places), os.path.basename(places_file))
+        return places
+    except Exception as e:
+        log.warning("Could not load places.json: %s", e)
+        return []
+
+
+def resolve_place(lat: float, lon: float, places: list[dict]) -> dict | None:
+    """Return the closest matching place whose geofence radius contains (lat, lon)."""
+    if not places or pd.isna(lat) or pd.isna(lon):
+        return None
+    best = None
+    best_dist = float("inf")
+    for p in places:
+        dist = haversine_km(lat, lon, p["lat"], p["lon"])
+        if dist <= p["radius_km"] and dist < best_dist:
+            best = p
+            best_dist = dist
+    return best
+
+
+def load_data(path: str, intended_file: str | None = None, places_file: str | None = None) -> pd.DataFrame:
     log.debug("Loading %s …", path)
     df = pd.read_csv(path, dtype=str).fillna("")
 
@@ -340,6 +388,7 @@ def load_data(path: str, intended_file: str | None = None) -> pd.DataFrame:
         if rule.get("allow_bursts"):
             burst_folders.add(rule_path.replace("\\", "/").rstrip("/").lower())
     df.attrs["burst_folders"] = burst_folders
+    df.attrs["places"] = load_places(places_file)
 
     df["depth"] = df["folder"].astype(str).str.replace("\\", "/", regex=False).str.count("/")
 
@@ -529,6 +578,8 @@ class GeolocationEngine(AnomalyEngine):
 
         eps_rad = self.config.geo_eps_km / 6371.0
 
+        places = df.attrs.get("places", [])
+
         try:
             from sklearn.cluster import DBSCAN
             for folder, g in gps_df.groupby("folder", observed=True):
@@ -549,21 +600,32 @@ class GeolocationEngine(AnomalyEngine):
                 if not valid_labels:
                     continue
                 majority_label = max(valid_labels, key=valid_labels.get)
+                maj_rows = g[labels == majority_label]
+                maj_place = resolve_place(float(maj_rows["lat"].median()), float(maj_rows["lon"].median()), places)
+                maj_label_suffix = f" ({maj_place['name']})" if maj_place else ""
 
                 for lbl, (_, r) in zip(labels, g.iterrows()):
                     dt_val = r.get("dt")
                     dt_str = dt_val.strftime("%Y-%m-%d %H:%M:%S") if (pd.notna(dt_val) and hasattr(dt_val, "strftime")) else ""
                     time_suffix = f" on {dt_str}" if dt_str else ""
+                    pt_place = resolve_place(float(r["lat"]), float(r["lon"]), places)
+                    place_suffix = f" [{pt_place['name']}]" if pt_place else ""
+
                     if lbl == -1:
+                        desc = (
+                            f"GPS point is isolated and far from any location cluster (matches known place '{pt_place['name']}')."
+                            if pt_place else
+                            "GPS point is isolated and far from any location cluster."
+                        )
                         out.append(AnomalyRecord(
                             engine_id="E3 Geolocation",
                             severity="high",
                             filepath=str(r["filepath"]),
                             related_filepaths="",
                             folder=str(r["folder"]),
-                            description="GPS point is isolated and far from any location cluster.",
-                            evidence_expected=f"Coordinates within {self.config.geo_eps_km}km of other media",
-                            evidence_actual=f"GPS noise point ({r['lat']:.4f}, {r['lon']:.4f}){time_suffix}",
+                            description=desc,
+                            evidence_expected=f"Coordinates within {self.config.geo_eps_km}km of other media{maj_label_suffix}",
+                            evidence_actual=f"GPS noise point ({r['lat']:.4f}, {r['lon']:.4f}){place_suffix}{time_suffix}",
                             security_parallel="Impossible-travel detection in identity/UEBA security",
                             remediation_command=f'exiftool -gps:all= "{r["filepath"]}"'
                         ))
@@ -575,8 +637,8 @@ class GeolocationEngine(AnomalyEngine):
                             related_filepaths="",
                             folder=str(r["folder"]),
                             description="GPS point belongs to a minority location cluster.",
-                            evidence_expected="Consistent location across folder",
-                            evidence_actual=f"Minority cluster ({r['lat']:.4f}, {r['lon']:.4f}){time_suffix}",
+                            evidence_expected=f"Consistent location across folder{maj_label_suffix}",
+                            evidence_actual=f"Minority cluster ({r['lat']:.4f}, {r['lon']:.4f}){place_suffix}{time_suffix}",
                             security_parallel="Impossible-travel detection in identity/UEBA security",
                             remediation_command=f'exiftool -gps:all= "{r["filepath"]}"'
                         ))
@@ -607,6 +669,10 @@ class GeolocationEngine(AnomalyEngine):
                 if speed > self.config.geo_impossible_speed_kmh:
                     dt1_str = dt1.strftime("%Y-%m-%d %H:%M:%S")
                     dt2_str = dt2.strftime("%Y-%m-%d %H:%M:%S")
+                    p1 = resolve_place(lats[i - 1], lons[i - 1], places)
+                    p2 = resolve_place(lats[i], lons[i], places)
+                    p1_tag = f" [{p1['name']}]" if p1 else ""
+                    p2_tag = f" [{p2['name']}]" if p2 else ""
                     out.append(AnomalyRecord(
                         engine_id="E3 Geolocation",
                         severity="high",
@@ -615,7 +681,7 @@ class GeolocationEngine(AnomalyEngine):
                         folder=str(folder),
                         description="Physically impossible travel between two consecutive timestamps.",
                         evidence_expected=f"Travel speed < {self.config.geo_impossible_speed_kmh} km/h",
-                        evidence_actual=f"{dist:.0f}km in {delta_h:.1f}h ({speed:.0f} km/h) from {fnames[i-1]} ({dt1_str}) to ({dt2_str})",
+                        evidence_actual=f"{dist:.0f}km in {delta_h:.1f}h ({speed:.0f} km/h) from {fnames[i-1]}{p1_tag} ({dt1_str}) to{p2_tag} ({dt2_str})",
                         security_parallel="Impossible-travel detection in identity/UEBA security",
                         remediation_command=f'exiftool -gps:all= "{fpaths[i]}"'
                     ))
@@ -970,7 +1036,7 @@ class ScatteredDatesEngine(AnomalyEngine):
 
 def run_analysis(args: argparse.Namespace):
     t0 = time.time()
-    df = load_data(args.input, getattr(args, "intended", None))
+    df = load_data(args.input, getattr(args, "intended", None), getattr(args, "places", None))
     
     exclude_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'exclude_folders.json')
     if os.path.exists(exclude_path):
@@ -1088,6 +1154,10 @@ def parse_args() -> argparse.Namespace:
     p.add_argument(
         "--intended", default=None,
         help="Path to intended.json — declarative folder intent and event window overrides (default: auto-detected in script dir)"
+    )
+    p.add_argument(
+        "--places", default=None,
+        help="Path to places.json — named geofence anchors for E3 geolocation context (default: auto-detected in script dir)"
     )
     return p.parse_args()
 

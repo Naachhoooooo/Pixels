@@ -1,0 +1,158 @@
+{
+  "version": 1,
+  "places": [
+    {
+      "id": "home",
+      "name": "Home",
+      "lat": 11.270237734100679,
+      "lon": 75.86582692015716,
+      "radius_km": 0.5,
+      "tags": ["home", "family"],
+      "aliases": ["home", "hometown"]
+    },
+    {
+      "id": "college_front_gate",
+      "name": "College Front Gate",
+      "lat": 12.303998291056764,
+      "lon": 76.71136340294447,
+      "radius_km": 0.25,
+      "tags": ["college", "vviet"],
+      "aliases": ["college", "vviet"]
+    },
+    {
+      "id": "college_backgate",
+      "name": "College Backgate",
+      "lat": 12.301768413905776,
+      "lon": 76.71368760235721,
+      "radius_km": 0.25,
+      "tags": ["college", "vviet"],
+      "aliases": ["college", "vviet"]
+    },
+    {
+      "id": "sonu_3rd_year_room",
+      "name": "Sonu 3rd Year Room",
+      "lat": 12.274120945677677,
+      "lon": 76.71656128653396,
+      "radius_km": 0.25,
+      "tags": ["room", "vviet"],
+      "aliases": ["sonu 3rd year room"]
+    },
+    {
+      "id": "achu_room",
+      "name": "Achu Room",
+      "lat": 12.2984485581242,
+      "lon": 76.71710346054284,
+      "radius_km": 0.25,
+      "tags": ["room", "vviet"],
+      "aliases": ["achu room"]
+    },
+    {
+      "id": "cheppu_3rd_year_room",
+      "name": "Cheppu 3rd Year Room",
+      "lat": 12.309847178865622,
+      "lon": 76.71246740187044,
+      "radius_km": 0.25,
+      "tags": ["room", "vviet"],
+      "aliases": ["cheppu 3rd year room"]
+    },
+    {
+      "id": "cheppu_2nd_year_room",
+      "name": "Cheppu 2nd Year Room",
+      "lat": 12.29897658105002,
+      "lon": 76.70805055846122,
+      "radius_km": 0.25,
+      "tags": ["room", "vviet"],
+      "aliases": ["cheppu 2nd year room"]
+    },
+    {
+      "id": "winners_hostel",
+      "name": "Winners Hostel",
+      "lat": 10.029211479924287,
+      "lon": 76.30036100979237,
+      "radius_km": 0.25,
+      "tags": ["hostel", "kochi"],
+      "aliases": ["winners hostel"]
+    },
+    {
+      "id": "offenso_kochi",
+      "name": "Offenso Kochi",
+      "lat": 10.002206679770635,
+      "lon": 76.30348979369472,
+      "radius_km": 0.25,
+      "tags": ["work", "kochi"],
+      "aliases": ["offenso", "offenso kochi"]
+    },
+    {
+      "id": "comfort_pg",
+      "name": "Comfort PG",
+      "lat": 12.9251511565127,
+      "lon": 77.61132594730354,
+      "radius_km": 0.25,
+      "tags": ["pg", "bangalore"],
+      "aliases": ["comfort pg"]
+    },
+    {
+      "id": "calicut_pg",
+      "name": "Calicut PG",
+      "lat": 12.92086849428235,
+      "lon": 77.6090204379373,
+      "radius_km": 0.25,
+      "tags": ["pg", "bangalore"],
+      "aliases": ["calicut pg"]
+    },
+    {
+      "id": "my_2nd_year_room",
+      "name": "My 2nd Year Room",
+      "lat": 12.31647133212142,
+      "lon": 76.69414040235321,
+      "radius_km": 0.25,
+      "tags": ["room", "vviet"],
+      "aliases": ["my 2nd year room"]
+    },
+    {
+      "id": "my_3rd_year_room_temporary",
+      "name": "My 3rd Year Room - Temporary",
+      "lat": 12.296046268796143,
+      "lon": 76.69620740260865,
+      "radius_km": 0.25,
+      "tags": ["room", "vviet"],
+      "aliases": ["my 3rd year room - temporary"]
+    },
+    {
+      "id": "my_3rd_year_room",
+      "name": "My 3rd Year Room",
+      "lat": 12.31940246973392,
+      "lon": 76.70642391158833,
+      "radius_km": 0.25,
+      "tags": ["room", "vviet"],
+      "aliases": ["my 3rd year room"]
+    },
+    {
+      "id": "pg",
+      "name": "PG",
+      "lat": 12.300099861578047,
+      "lon": 76.71478358061,
+      "radius_km": 0.25,
+      "tags": ["pg", "vviet"],
+      "aliases": ["pg"]
+    },
+    {
+      "id": "hashim_room",
+      "name": "Hashim Room",
+      "lat": 12.297312966209311,
+      "lon": 76.71713840599897,
+      "radius_km": 0.25,
+      "tags": ["room", "vviet"],
+      "aliases": ["hashim room"]
+    },
+    {
+      "id": "sonu_1st_year_room",
+      "name": "Sonu 1st Year Room",
+      "lat": 12.306235294693385,
+      "lon": 76.6978154466737,
+      "radius_km": 0.25,
+      "tags": ["room", "vviet"],
+      "aliases": ["sonu 1st year room"]
+    }
+  ]
+}
