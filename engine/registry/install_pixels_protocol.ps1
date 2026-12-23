@@ -5,14 +5,14 @@
 #  If you want system-wide registration (HKLM), run as Administrator.
 ################################################################################
 
-$handlerScript = Join-Path $PSScriptRoot "pixels_handler.ps1"
-$powershell    = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
+$launcherScript = Join-Path $PSScriptRoot "pixels_launcher.vbs"
+$wscript        = "$env:SystemRoot\System32\wscript.exe"
 
-# Direct invocation via powershell.exe with Hidden window
-$command = "`"$powershell`" -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$handlerScript`" `"%1`""
+# Silent invocation via wscript.exe (zero console window flash)
+$command = "`"$wscript`" `"$launcherScript`" `"%1`""
 
 Write-Host "Registering pixels:// protocol..."
-Write-Host "Handler: $handlerScript"
+Write-Host "Launcher: $launcherScript"
 Write-Host "Command: $command"
 Write-Host ""
 

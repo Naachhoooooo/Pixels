@@ -1,6 +1,12 @@
 {
   "version": 1,
   "folders": {
+    "Family/Mysore 9 - 10 June 2025": {
+      "type": "multi_day_trip",
+      "start": "2025-06-07 22:00:00",
+      "end": "2025-06-11 23:59:59",
+      "reason": "Family Mysore trip including car rental verification video IMG_6895.MOV on 7 June 2025 22:48 IST"
+    },
     "Personal/VVIET 2022 - 2025/First Bus Kozhikode - Mysore 5 Oct 2022": {
       "type": "overnight_event",
       "extend_to": "2022-10-06 04:00:00",
@@ -452,9 +458,9 @@
     "Personal/VVIET 2022 - 2025/Chamundi 7 Oct 2023": {
       "type": "single_event",
       "start": "2023-10-07 17:00:00",
-      "end": "2023-10-07 20:00:00",
+      "end": "2023-10-08 01:00:00",
       "allow_bursts": true,
-      "file_count": 58,
+      "file_count": 54,
       "reason": "Evening photoshoot at Chamundi Hill on 7 October 2023. Consolidated with 8 companion files and stripped 5 redundant JPEG re-exports (keeping master HEICs with full EXIF and GPS)."
     },
     "Personal/VVIET 2022 - 2025/Chamundi 23 August 2024": {
@@ -504,6 +510,13 @@
       "file_count": 4,
       "allow_bursts": true,
       "reason": "Ramadan evening street food photoshoot and hangout along Sayyaji Rao Road in Bannimantap on 18 March 2024 (20:11-20:30 IST). Consolidated 4 files from Bannimandap catch-all."
+    },
+    "Personal/VVIET 2022 - 2025/Munnar 4 - 6 July 2024": {
+      "type": "multi_day_trip",
+      "start": "2024-07-03 05:00:00",
+      "end": "2024-07-06 12:00:00",
+      "allow_bursts": true,
+      "reason": "Multi-day road trip departing Mysuru via Bandipur/Wayanad on 3 July morning through Munnar stay and return morning 6 July (consolidated with 14 Snapchat files)."
     }
   }
 }

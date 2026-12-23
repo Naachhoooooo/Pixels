@@ -8,11 +8,11 @@ Add-Type -AssemblyName System.Windows.Forms
 
 # ── Preset Folder Lists ────────────────────────────────────────────────────────
 $leftTabs = @(
-    "D:\RClone - Active\Personal\Organize",
-    "D:\RClone - Active\Personal\Organize",    
+    "D:\RClone - Active\Personal\Organize\Hangouts",
+    "D:\RClone - Active\Personal\Organize\Kozhikode",
+    "D:\RClone - Active\Personal\Organize\Mysore",
+    "D:\RClone - Active\Personal\Organize\Snapchat",
     "D:\Projects\Pixels\reports",
-    "D:\Projects\Pixels\exports",
-    "C:\Users\Nachoo\Downloads"
 
 )
 

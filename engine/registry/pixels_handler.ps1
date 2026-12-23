@@ -81,15 +81,17 @@ switch ($action) {
 
     'props' {
         # Opens Windows native File Properties dialog via Shell COM.
-        # Redirect Win32 stderr handle to nul to silence third-party shell extension
-        # noise (e.g. Google Drive DLL writes directly to native stderr handle).
+        # Keep the hidden host alive briefly so Windows does not close the Properties dialog on exit.
         Write-Log "Properties: $path"
         try {
             $shell  = New-Object -ComObject Shell.Application
-            $folder = $shell.Namespace((Split-Path $path))
-            $item   = $folder.ParseName((Split-Path $path -Leaf))
+            $parent = Split-Path -LiteralPath $path -Parent
+            $leaf   = Split-Path -LiteralPath $path -Leaf
+            $folder = $shell.Namespace($parent)
+            $item   = $folder.ParseName($leaf)
             $item.InvokeVerb("properties") 2>$null
             Write-Log "Properties OK"
+            Start-Sleep -Seconds 60
         } catch { Write-Log "Properties ERROR: $_" }
     }
 

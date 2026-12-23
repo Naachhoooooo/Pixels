@@ -1,230 +1,388 @@
 {
   "version": 1,
-  "last_updated": "2026-11-08T23:55:00+05:30",
+  "last_updated": "2026-12-23T15:49:35.358Z",
   "decisions": {
     "E5 Metadata Integrity::D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Ooty 18 - 19 Nov 2023\\IMG_7181.HEIC": {
       "status": "false-positive",
       "engine_id": "E5 Metadata Integrity",
       "filepath": "D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Ooty 18 - 19 Nov 2023\\IMG_7181.HEIC",
       "description": "Suspiciously exact timestamp shared by multiple files (batch-export fingerprint).",
-      "decided_at": "2026-07-15T13:50:35.911Z"
+      "decided_at": "2026-07-15T13:50:35.911Z",
+      "thumbnail_path": "file:///D:/Projects/Pixels/cache/anomaly/a2182d0243a0ece7ff421a19b057b565b9fa613c48ca69b062fc20510cc0413e.jpg"
     },
     "E5 Metadata Integrity::D:\\RClone - Active\\Personal\\Whoami\\Cousins\\Faru Wedding\\IMG-20221111-WA0004.jpg": {
       "status": "false-positive",
       "engine_id": "E5 Metadata Integrity",
       "filepath": "D:\\RClone - Active\\Personal\\Whoami\\Cousins\\Faru Wedding\\IMG-20221111-WA0004.jpg",
       "description": "Suspiciously exact timestamp shared by multiple files (batch-export fingerprint).",
-      "decided_at": "2026-07-15T13:51:03.110Z"
+      "decided_at": "2026-07-15T13:51:03.110Z",
+      "thumbnail_path": "file:///D:/Projects/Pixels/cache/anomaly/fbd010d396300a722eae1160c7b93338f3fc2a6a39d56e2d023b6ef8fdba939a.jpg"
     },
     "E5 Metadata Integrity::D:\\RClone - Active\\Personal\\Whoami\\Cousins\\Faru Wedding\\IMG-20221112-WA0001.jpg": {
       "status": "false-positive",
       "engine_id": "E5 Metadata Integrity",
       "filepath": "D:\\RClone - Active\\Personal\\Whoami\\Cousins\\Faru Wedding\\IMG-20221112-WA0001.jpg",
       "description": "Suspiciously exact timestamp shared by multiple files (batch-export fingerprint).",
-      "decided_at": "2026-07-15T13:51:19.668Z"
+      "decided_at": "2026-07-15T13:51:19.668Z",
+      "thumbnail_path": "file:///D:/Projects/Pixels/cache/anomaly/da869713f66411256d267987aec68bc249c438ca87b589fa67554a911b69fcd8.jpg"
     },
     "E5 Metadata Integrity::D:\\RClone - Active\\Personal\\Whoami\\Cousins\\Anu Wedding\\IMG-20230428-WA0025.jpg": {
       "status": "false-positive",
       "engine_id": "E5 Metadata Integrity",
       "filepath": "D:\\RClone - Active\\Personal\\Whoami\\Cousins\\Anu Wedding\\IMG-20230428-WA0025.jpg",
       "description": "Suspiciously exact timestamp shared by multiple files (batch-export fingerprint).",
-      "decided_at": "2026-07-15T14:07:04.859Z"
+      "decided_at": "2026-07-15T14:07:04.859Z",
+      "thumbnail_path": "file:///D:/Projects/Pixels/cache/anomaly/929f426522691e083cdb816b54affc0cc3089563d8f1c773f1ddfece5988a566.jpg"
     },
     "E5 Metadata Integrity::D:\\RClone - Active\\Personal\\Whoami\\Cousins\\Anu Wedding\\IMG-20230427-WA0038.jpg": {
       "status": "false-positive",
       "engine_id": "E5 Metadata Integrity",
       "filepath": "D:\\RClone - Active\\Personal\\Whoami\\Cousins\\Anu Wedding\\IMG-20230427-WA0038.jpg",
       "description": "Suspiciously exact timestamp shared by multiple files (batch-export fingerprint).",
-      "decided_at": "2026-07-15T14:09:03.283Z"
+      "decided_at": "2026-07-15T14:09:03.283Z",
+      "thumbnail_path": "file:///D:/Projects/Pixels/cache/anomaly/74ff3661fd60dccdcb6b2f9212f4e2d2f4f21735b05e14f32d9aebfc4c4bda26.jpg"
     },
     "E5 Metadata Integrity::D:\\RClone - Active\\Personal\\Whoami\\Cousins\\Anu Wedding\\IMG-20230429-WA0002.jpg": {
       "status": "false-positive",
       "engine_id": "E5 Metadata Integrity",
       "filepath": "D:\\RClone - Active\\Personal\\Whoami\\Cousins\\Anu Wedding\\IMG-20230429-WA0002.jpg",
       "description": "Suspiciously exact timestamp shared by multiple files (batch-export fingerprint).",
-      "decided_at": "2026-07-15T14:09:12.845Z"
+      "decided_at": "2026-07-15T14:09:12.845Z",
+      "thumbnail_path": "file:///D:/Projects/Pixels/cache/anomaly/dda44c01d98c6d1a7c9158740eb222b6c91d607bdc846956cb8ed1bded8fd8be.jpg"
     },
     "E5 Metadata Integrity::D:\\RClone - Active\\Personal\\Whoami\\Cousins\\Faji Wedding\\20260422_123919(0).jpg": {
       "status": "false-positive",
       "engine_id": "E5 Metadata Integrity",
       "filepath": "D:\\RClone - Active\\Personal\\Whoami\\Cousins\\Faji Wedding\\20260422_123919(0).jpg",
       "description": "Suspiciously exact timestamp shared by multiple files (batch-export fingerprint).",
-      "decided_at": "2026-07-15T14:17:47.196Z"
+      "decided_at": "2026-07-15T14:17:47.196Z",
+      "thumbnail_path": "file:///D:/Projects/Pixels/cache/anomaly/dc4fe0afa50a3d86145a0816fe0cbb34427d6499f5ada5be45d16fb5cedc8e67.jpg"
     },
     "E5 Metadata Integrity::D:\\RClone - Active\\Personal\\Whoami\\Cousins\\Faru Wedding\\IMG-20221116-WA0000.jpg": {
       "status": "false-positive",
       "engine_id": "E5 Metadata Integrity",
       "filepath": "D:\\RClone - Active\\Personal\\Whoami\\Cousins\\Faru Wedding\\IMG-20221116-WA0000.jpg",
       "description": "Suspiciously exact timestamp shared by multiple files (batch-export fingerprint).",
-      "decided_at": "2026-07-15T14:21:13.408Z"
+      "decided_at": "2026-07-15T14:21:13.408Z",
+      "thumbnail_path": "file:///D:/Projects/Pixels/cache/anomaly/1a79c4928ad661dd22cde9cd53b36102ebfddcb72920bd1a4f5fa4967a187e07.jpg"
     },
     "E5 Metadata Integrity::D:\\RClone - Active\\Personal\\Whoami\\My Hometown\\Snapchat-22379501.jpg": {
       "status": "false-positive",
       "engine_id": "E5 Metadata Integrity",
       "filepath": "D:\\RClone - Active\\Personal\\Whoami\\My Hometown\\Snapchat-22379501.jpg",
       "description": "Suspiciously exact timestamp shared by multiple files (batch-export fingerprint).",
-      "decided_at": "2026-07-15T14:21:30.948Z"
+      "decided_at": "2026-07-15T14:21:30.948Z",
+      "thumbnail_path": "file:///D:/Projects/Pixels/cache/anomaly/b6e2e3e2a0203e35bbf9573ead4abc3b96e688e98a995d259656aa5d3fa8e963.jpg"
     },
     "E5 Metadata Integrity::D:\\RClone - Active\\Personal\\Whoami\\My Hometown\\Snapchat-618497275.jpg": {
       "status": "false-positive",
       "engine_id": "E5 Metadata Integrity",
       "filepath": "D:\\RClone - Active\\Personal\\Whoami\\My Hometown\\Snapchat-618497275.jpg",
       "description": "Suspiciously exact timestamp shared by multiple files (batch-export fingerprint).",
-      "decided_at": "2026-07-15T14:21:48.736Z"
+      "decided_at": "2026-07-15T14:21:48.736Z",
+      "thumbnail_path": "file:///D:/Projects/Pixels/cache/anomaly/1dbdfb889759ce570d86920ad57f5847adb61813088d13bdd59af7420b860eb4.jpg"
     },
     "E5 Metadata Integrity::D:\\RClone - Active\\Personal\\Whoami\\Cousins\\Anu Wedding\\IMG-20230505-WA0146.jpg": {
       "status": "false-positive",
       "engine_id": "E5 Metadata Integrity",
       "filepath": "D:\\RClone - Active\\Personal\\Whoami\\Cousins\\Anu Wedding\\IMG-20230505-WA0146.jpg",
       "description": "Suspiciously exact timestamp shared by multiple files (batch-export fingerprint).",
-      "decided_at": "2026-07-15T15:05:35.777Z"
+      "decided_at": "2026-07-15T15:05:35.777Z",
+      "thumbnail_path": "file:///D:/Projects/Pixels/cache/anomaly/c9b4b0a00f78c0ef2b4c9a78059019b0c4521ad3e67fec8a5145193b112cc277.jpg"
     },
     "E5 Metadata Integrity::D:\\RClone - Active\\Personal\\Model 2020 - 2022\\Snaps\\Snapchat-1391265346.jpg": {
       "status": "false-positive",
       "engine_id": "E5 Metadata Integrity",
       "filepath": "D:\\RClone - Active\\Personal\\Model 2020 - 2022\\Snaps\\Snapchat-1391265346.jpg",
       "description": "Suspiciously exact timestamp shared by multiple files (batch-export fingerprint).",
-      "decided_at": "2026-07-15T15:06:13.622Z"
+      "decided_at": "2026-07-15T15:06:13.622Z",
+      "thumbnail_path": "file:///D:/Projects/Pixels/cache/anomaly/21f7ebe18f713cc1f89977f2814e75094f3f8839880ae49bfb15327a3aa98097.jpg"
     },
     "E5 Metadata Integrity::D:\\RClone - Active\\Personal\\Organize\\Snapchat\\2022-12-30_21896db2-f3a4-83ae-a665-033866d31413-main.jpg": {
       "status": "false-positive",
       "engine_id": "E5 Metadata Integrity",
       "filepath": "D:\\RClone - Active\\Personal\\Organize\\Snapchat\\2022-12-30_21896db2-f3a4-83ae-a665-033866d31413-main.jpg",
       "description": "Suspiciously exact timestamp shared by multiple files (batch-export fingerprint).",
-      "decided_at": "2026-07-15T15:06:38.984Z"
+      "decided_at": "2026-07-15T15:06:38.984Z",
+      "thumbnail_path": "file:///D:/Projects/Pixels/cache/anomaly/8ae017fd8913a099feb93217feb10ce27e1c9f612e9b62832f0f06f60c1ddcfd.jpg"
     },
     "E5 Metadata Integrity::D:\\RClone - Active\\Personal\\Model 2020 - 2022\\Snaps\\Snapchat-1050205878.jpg": {
       "status": "false-positive",
       "engine_id": "E5 Metadata Integrity",
       "filepath": "D:\\RClone - Active\\Personal\\Model 2020 - 2022\\Snaps\\Snapchat-1050205878.jpg",
       "description": "Suspiciously exact timestamp shared by multiple files (batch-export fingerprint).",
-      "decided_at": "2026-07-15T15:06:43.650Z"
+      "decided_at": "2026-07-15T15:06:43.650Z",
+      "thumbnail_path": "file:///D:/Projects/Pixels/cache/anomaly/ef502a0b5ee6c82a627ff3171484c9032a4855b998ca126553de390e49ffe8bc.jpg"
     },
     "E5 Metadata Integrity::D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Ooty 18 - 19 Nov 2023\\IMG_6526 1.jpeg": {
       "status": "false-positive",
       "engine_id": "E5 Metadata Integrity",
       "filepath": "D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Ooty 18 - 19 Nov 2023\\IMG_6526 1.jpeg",
       "description": "Suspiciously exact timestamp shared by multiple files (batch-export fingerprint).",
-      "decided_at": "2026-07-15T15:08:04.429Z"
+      "decided_at": "2026-07-15T15:08:04.429Z",
+      "thumbnail_path": "file:///D:/Projects/Pixels/cache/anomaly/1c3ac9e4b987f0f04fc9199daa460cf7efe608d9f2923d597feb429611474dc1.jpg"
     },
     "E5 Metadata Integrity::D:\\RClone - Active\\Family\\Others\\IMG_2997.JPG": {
       "status": "false-positive",
       "engine_id": "E5 Metadata Integrity",
       "filepath": "D:\\RClone - Active\\Family\\Others\\IMG_2997.JPG",
       "description": "Suspiciously exact timestamp shared by multiple files (batch-export fingerprint).",
-      "decided_at": "2026-07-15T15:39:10.716Z"
+      "decided_at": "2026-07-15T15:39:10.716Z",
+      "thumbnail_path": "file:///D:/Projects/Pixels/cache/anomaly/f751e0dea491f08a4f2b341f9082b033e87fa8454784a84a58095bf83a5c491f.jpg"
     },
     "E5 Metadata Integrity::D:\\RClone - Active\\Personal\\Whoami\\Cousins\\Anu Wedding\\Azza.mp4": {
       "status": "false-positive",
       "engine_id": "E5 Metadata Integrity",
       "filepath": "D:\\RClone - Active\\Personal\\Whoami\\Cousins\\Anu Wedding\\Azza.mp4",
       "description": "Suspiciously exact timestamp shared by multiple files (batch-export fingerprint).",
-      "decided_at": "2026-07-15T15:54:18.351Z"
+      "decided_at": "2026-07-15T15:54:18.351Z",
+      "thumbnail_path": "file:///D:/Projects/Pixels/cache/anomaly/ac39422977a446bdda1f46c5f54406b9c218524bbf42c09e123f48cd11fef781.jpg"
     },
     "E5 Metadata Integrity::D:\\RClone - Active\\Personal\\Whoami\\Cousins\\Anu Wedding\\IMG-20230505-WA0048.jpg": {
       "status": "false-positive",
       "engine_id": "E5 Metadata Integrity",
       "filepath": "D:\\RClone - Active\\Personal\\Whoami\\Cousins\\Anu Wedding\\IMG-20230505-WA0048.jpg",
       "description": "Suspiciously exact timestamp shared by multiple files (batch-export fingerprint).",
-      "decided_at": "2026-07-15T15:54:21.219Z"
+      "decided_at": "2026-07-15T15:54:21.219Z",
+      "thumbnail_path": "file:///D:/Projects/Pixels/cache/anomaly/0d0caf9d2d584487056120765821a69f8aa1e22f74a39527dacad319643fec77.jpg"
     },
     "E5 Metadata Integrity::D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Mysore to Kozhikode 21 Nov 2024 Zain & Naan\\20241123_194203.heic": {
       "status": "reviewed",
       "engine_id": "E5 Metadata Integrity",
       "filepath": "D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Mysore to Kozhikode 21 Nov 2024 Zain & Naan\\20241123_194203.heic",
       "description": "File date aligns with EXIF, but was placed in the wrong chronological folder.",
-      "decided_at": "2026-07-15T21:22:42.686Z"
+      "decided_at": "2026-07-15T21:22:42.686Z",
+      "thumbnail_path": "file:///D:/Projects/Pixels/cache/anomaly/0cc44a8ad300e01d9ed3711ab633bfc666df759fd34750ae64945e1c2e7a75e2.jpg"
     },
     "E5 Metadata Integrity::D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Mysore to Kozhikode 21 Nov 2024 Zain & Naan\\20241125_145535.heic": {
       "status": "reviewed",
       "engine_id": "E5 Metadata Integrity",
       "filepath": "D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Mysore to Kozhikode 21 Nov 2024 Zain & Naan\\20241125_145535.heic",
       "description": "File date aligns with EXIF, but was placed in the wrong chronological folder.",
-      "decided_at": "2026-07-15T21:22:44.931Z"
+      "decided_at": "2026-07-15T21:22:44.931Z",
+      "thumbnail_path": "file:///D:/Projects/Pixels/cache/anomaly/a1cc4c20a8cf2cf03f9a414ab6a6c47a4dbe1b90f67592c12f96bcd8efda857f.jpg"
     },
     "E5 Metadata Integrity::D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Mysore to Kozhikode 21 Nov 2024 Zain & Naan\\20241126_213033.heic": {
       "status": "reviewed",
       "engine_id": "E5 Metadata Integrity",
       "filepath": "D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Mysore to Kozhikode 21 Nov 2024 Zain & Naan\\20241126_213033.heic",
       "description": "File date aligns with EXIF, but was placed in the wrong chronological folder.",
-      "decided_at": "2026-07-15T21:22:45.940Z"
+      "decided_at": "2026-07-15T21:22:45.940Z",
+      "thumbnail_path": "file:///D:/Projects/Pixels/cache/anomaly/5ac20f7f6d4cdfdf7f6e9ca7f561e561c683b0f40b56c17565430a2b878c8637.jpg"
     },
     "E5 Metadata Integrity::D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Mysore to Kozhikode 21 Nov 2024 Zain & Naan\\20241212_110948.heic": {
       "status": "reviewed",
       "engine_id": "E5 Metadata Integrity",
       "filepath": "D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Mysore to Kozhikode 21 Nov 2024 Zain & Naan\\20241212_110948.heic",
       "description": "File date aligns with EXIF, but was placed in the wrong chronological folder.",
-      "decided_at": "2026-07-15T21:22:47.736Z"
+      "decided_at": "2026-07-15T21:22:47.736Z",
+      "thumbnail_path": "file:///D:/Projects/Pixels/cache/anomaly/80bc7e3a149df537635e5873105c22e4f26d473ca95d6a5db6499f91726dc5bf.jpg"
     },
     "E5 Metadata Integrity::D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Ooty 18 - 19 Nov 2023\\IMG_6694.HEIC": {
       "status": "false-positive",
       "engine_id": "E5 Metadata Integrity",
       "filepath": "D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Ooty 18 - 19 Nov 2023\\IMG_6694.HEIC",
       "description": "Suspiciously exact timestamp shared by multiple files (batch-export fingerprint).",
-      "decided_at": "2026-07-15T21:32:17.916Z"
+      "decided_at": "2026-07-15T21:32:17.916Z",
+      "thumbnail_path": "file:///D:/Projects/Pixels/cache/anomaly/5f2a9bb88139aa81a23b345f0257a0b1115490596dd69c3c31ec556f690a9c4a.jpg"
     },
     "E1 Temporal Drift::D:\\RClone - Active\\Personal\\Whoami\\Cousins\\Night Wayanad 15 August 2022\\Snapchat-1115563190.jpg": {
       "status": "reviewed",
       "engine_id": "E1 Temporal Drift",
       "filepath": "D:\\RClone - Active\\Personal\\Whoami\\Cousins\\Night Wayanad 15 August 2022\\Snapchat-1115563190.jpg",
       "description": "File EXIF date falls outside the date range implied by its folder name.",
-      "decided_at": "2026-07-17T13:58:45.306Z"
+      "decided_at": "2026-07-17T13:58:45.306Z",
+      "thumbnail_path": "file:///D:/Projects/Pixels/cache/anomaly/74ba6fad7e1e2ad7af1ab96c42836cffa0fa88f4870f8b3b0927e5d60737f104.jpg"
     },
     "E5 Metadata Integrity::D:\\RClone - Active\\Personal\\Whoami\\My Hometown\\Snapchat-263681292.jpg": {
       "status": "false-positive",
       "engine_id": "E5 Metadata Integrity",
       "filepath": "D:\\RClone - Active\\Personal\\Whoami\\My Hometown\\Snapchat-263681292.jpg",
       "description": "Suspiciously exact timestamp shared by multiple files (batch-export fingerprint).",
-      "decided_at": "2026-07-17T20:07:42.289Z"
+      "decided_at": "2026-07-17T20:07:42.289Z",
+      "thumbnail_path": "file:///D:/Projects/Pixels/cache/anomaly/c43a77aca265655d7faa84626a3b97c2585a744bf7b747c584ea1a22439b5393.jpg"
     },
     "E5 Metadata Integrity::D:\\RClone - Active\\Personal\\Whoami\\My Hometown\\Snapchat-1117442681.jpg": {
       "status": "false-positive",
       "engine_id": "E5 Metadata Integrity",
       "filepath": "D:\\RClone - Active\\Personal\\Whoami\\My Hometown\\Snapchat-1117442681.jpg",
       "description": "Suspiciously exact timestamp shared by multiple files (batch-export fingerprint).",
-      "decided_at": "2026-10-22T21:04:13.689Z"
+      "decided_at": "2026-10-22T21:04:13.689Z",
+      "thumbnail_path": "file:///D:/Projects/Pixels/cache/anomaly/2016eb869bebb6a19b0ca8af1a2c3df83435bd7faf5c65740b5ebec86a62adbb.jpg"
     },
     "E5 Metadata Integrity::D:\\RClone - Active\\Personal\\Whoami\\My Hometown\\1657238345578.jpg": {
       "status": "false-positive",
       "engine_id": "E5 Metadata Integrity",
       "filepath": "D:\\RClone - Active\\Personal\\Whoami\\My Hometown\\1657238345578.jpg",
       "description": "Suspiciously exact timestamp shared by multiple files (batch-export fingerprint).",
-      "decided_at": "2026-10-22T21:04:15.812Z"
+      "decided_at": "2026-10-22T21:04:15.812Z",
+      "thumbnail_path": "file:///D:/Projects/Pixels/cache/anomaly/0f078e5524f7525e3a242b17664e731b39ada0011ef874bcd82c62777433cb53.jpg"
     },
     "E5 Metadata Integrity::D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Photo Stash\\College Lab\\IMG_3206.HEIC": {
       "status": "false-positive",
       "engine_id": "E5 Metadata Integrity",
       "filepath": "D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Photo Stash\\College Lab\\IMG_3206.HEIC",
       "description": "Suspiciously exact timestamp shared by multiple files (batch-export fingerprint).",
-      "decided_at": "2026-10-22T21:04:18.180Z"
+      "decided_at": "2026-10-22T21:04:18.180Z",
+      "thumbnail_path": "file:///D:/Projects/Pixels/cache/anomaly/e3e3b3be2d2e54abb9f8710bc7b31c0212d4f1630c8586ea1bb543cefb0d143a.jpg"
     },
     "E5 Metadata Integrity::D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Bannimandap 10  April 2025\\IMG_1861.JPG": {
       "status": "false-positive",
       "engine_id": "E5 Metadata Integrity",
       "filepath": "D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Bannimandap 10  April 2025\\IMG_1861.JPG",
       "description": "Suspiciously exact timestamp shared by multiple files (batch-export fingerprint).",
-      "decided_at": "2026-10-22T21:04:19.656Z"
+      "decided_at": "2026-10-22T21:04:19.656Z",
+      "thumbnail_path": "file:///D:/Projects/Pixels/cache/anomaly/d192bf57e50f320b2c235a88cd1f910ae1bde4ed526bace0eb5b3cf2a2a805bf.jpg"
     },
     "E5 Metadata Integrity::D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Bannimandap 1 June 2025\\20250601_223326.jpg": {
       "status": "false-positive",
       "engine_id": "E5 Metadata Integrity",
       "filepath": "D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Bannimandap 1 June 2025\\20250601_223326.jpg",
       "description": "Suspiciously exact timestamp shared by multiple files (batch-export fingerprint).",
-      "decided_at": "2026-10-22T21:04:20.979Z"
+      "decided_at": "2026-10-22T21:04:20.979Z",
+      "thumbnail_path": "file:///D:/Projects/Pixels/cache/anomaly/65be83578b7d27e2a3666bcee24bba00fc4fe5e994f48ab911815b15d233684e.jpg"
     },
     "E5 Metadata Integrity::D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Arrears 2026\\IMG_3653.HEIC": {
       "status": "false-positive",
       "engine_id": "E5 Metadata Integrity",
       "filepath": "D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Arrears 2026\\IMG_3653.HEIC",
       "description": "Suspiciously exact timestamp shared by multiple files (batch-export fingerprint).",
-      "decided_at": "2026-10-22T21:04:22.655Z"
+      "decided_at": "2026-10-22T21:04:22.655Z",
+      "thumbnail_path": "file:///D:/Projects/Pixels/cache/anomaly/1a8c4dc51f52045b8d631fb9fad3a30b85bfde8744c1debe025f2637f4c80a83.jpg"
     },
     "E1 Temporal Drift::D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Bannimandap 30 April 2025\\87FEE5FC-AAE5-4D9E-8F1C-2773567C8D48.MP4": {
       "status": "reviewed",
       "engine_id": "E1 Temporal Drift",
       "filepath": "D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Bannimandap 30 April 2025\\87FEE5FC-AAE5-4D9E-8F1C-2773567C8D48.MP4",
       "description": "File EXIF date falls outside the date range implied by its folder name.",
-      "decided_at": "2026-10-22T21:44:41.844Z"
+      "decided_at": "2026-10-22T21:44:41.844Z",
+      "thumbnail_path": "file:///D:/Projects/Pixels/cache/anomaly/7aa73b54251eba8271b957012e44e53b98dd150ec670b007b38fc3d7e3bf3b1c.jpg"
+    },
+    "E1 Temporal Drift::D:\\RClone - Active\\Personal\\Kochi 2025\\Cafes\\IMG_9712.HEIC": {
+      "status": "false-positive",
+      "engine_id": "E1 Temporal Drift",
+      "filepath": "D:\\RClone - Active\\Personal\\Kochi 2025\\Cafes\\IMG_9712.HEIC",
+      "description": "File EXIF date (2025-08-19) falls outside folder, but matches existing folder 'Room Hunt'.",
+      "decided_at": "2026-12-23T15:48:02.311Z"
+    },
+    "E1 Temporal Drift::D:\\RClone - Active\\Personal\\Kochi 2025\\Cafes\\IMG_9775.HEIC": {
+      "status": "false-positive",
+      "engine_id": "E1 Temporal Drift",
+      "filepath": "D:\\RClone - Active\\Personal\\Kochi 2025\\Cafes\\IMG_9775.HEIC",
+      "description": "File EXIF date (2025-08-22) falls outside folder, but matches existing folder 'Room Hunt'.",
+      "decided_at": "2026-12-23T15:48:05.591Z"
+    },
+    "E3 Geolocation::D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Munnar 4 - 6 July 2024\\IMG_9401.JPG": {
+      "status": "false-positive",
+      "engine_id": "E3 Geolocation",
+      "filepath": "D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Munnar 4 - 6 July 2024\\IMG_9401.JPG",
+      "description": "Transit route waypoint (Mysuru -> Bandipur/Wayanad -> Munnar) on 2024-07-03.",
+      "decided_at": "2026-12-23T18:30:00.000Z"
+    },
+    "E3 Geolocation::D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Munnar 4 - 6 July 2024\\IMG_9403.MOV": {
+      "status": "false-positive",
+      "engine_id": "E3 Geolocation",
+      "filepath": "D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Munnar 4 - 6 July 2024\\IMG_9403.MOV",
+      "description": "Transit route waypoint (Mysuru -> Bandipur/Wayanad -> Munnar) on 2024-07-03.",
+      "decided_at": "2026-12-23T18:30:00.000Z"
+    },
+    "E3 Geolocation::D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Munnar 4 - 6 July 2024\\IMG_9404.MOV": {
+      "status": "false-positive",
+      "engine_id": "E3 Geolocation",
+      "filepath": "D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Munnar 4 - 6 July 2024\\IMG_9404.MOV",
+      "description": "Transit route waypoint (Mysuru -> Bandipur/Wayanad -> Munnar) on 2024-07-03.",
+      "decided_at": "2026-12-23T18:30:00.000Z"
+    },
+    "E3 Geolocation::D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Munnar 4 - 6 July 2024\\IMG_9405.MOV": {
+      "status": "false-positive",
+      "engine_id": "E3 Geolocation",
+      "filepath": "D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Munnar 4 - 6 July 2024\\IMG_9405.MOV",
+      "description": "Transit route waypoint (Mysuru -> Bandipur/Wayanad -> Munnar) on 2024-07-03.",
+      "decided_at": "2026-12-23T18:30:00.000Z"
+    },
+    "E3 Geolocation::D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Munnar 4 - 6 July 2024\\IMG_9406.MOV": {
+      "status": "false-positive",
+      "engine_id": "E3 Geolocation",
+      "filepath": "D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Munnar 4 - 6 July 2024\\IMG_9406.MOV",
+      "description": "Transit route waypoint (Mysuru -> Bandipur/Wayanad -> Munnar) on 2024-07-03.",
+      "decided_at": "2026-12-23T18:30:00.000Z"
+    },
+    "E3 Geolocation::D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Munnar 4 - 6 July 2024\\IMG_9407.MOV": {
+      "status": "false-positive",
+      "engine_id": "E3 Geolocation",
+      "filepath": "D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Munnar 4 - 6 July 2024\\IMG_9407.MOV",
+      "description": "Transit route waypoint (Mysuru -> Bandipur/Wayanad -> Munnar) on 2024-07-03.",
+      "decided_at": "2026-12-23T18:30:00.000Z"
+    },
+    "E3 Geolocation::D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Munnar 4 - 6 July 2024\\IMG_9408.MOV": {
+      "status": "false-positive",
+      "engine_id": "E3 Geolocation",
+      "filepath": "D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Munnar 4 - 6 July 2024\\IMG_9408.MOV",
+      "description": "Transit route waypoint (Mysuru -> Bandipur/Wayanad -> Munnar) on 2024-07-03.",
+      "decided_at": "2026-12-23T18:30:00.000Z"
+    },
+    "E3 Geolocation::D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Munnar 4 - 6 July 2024\\IMG_9409.MOV": {
+      "status": "false-positive",
+      "engine_id": "E3 Geolocation",
+      "filepath": "D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Munnar 4 - 6 July 2024\\IMG_9409.MOV",
+      "description": "Transit route waypoint (Mysuru -> Bandipur/Wayanad -> Munnar) on 2024-07-03.",
+      "decided_at": "2026-12-23T18:30:00.000Z"
+    },
+    "E3 Geolocation::D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Munnar 4 - 6 July 2024\\IMG_9410.JPG": {
+      "status": "false-positive",
+      "engine_id": "E3 Geolocation",
+      "filepath": "D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Munnar 4 - 6 July 2024\\IMG_9410.JPG",
+      "description": "Transit route waypoint (Mysuru -> Bandipur/Wayanad -> Munnar) on 2024-07-03.",
+      "decided_at": "2026-12-23T18:30:00.000Z"
+    },
+    "E3 Geolocation::D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Munnar 4 - 6 July 2024\\IMG_9411.JPG": {
+      "status": "false-positive",
+      "engine_id": "E3 Geolocation",
+      "filepath": "D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Munnar 4 - 6 July 2024\\IMG_9411.JPG",
+      "description": "Transit route waypoint (Mysuru -> Bandipur/Wayanad -> Munnar) on 2024-07-03.",
+      "decided_at": "2026-12-23T18:30:00.000Z"
+    },
+    "E3 Geolocation::D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Munnar 4 - 6 July 2024\\IMG_9412.JPG": {
+      "status": "false-positive",
+      "engine_id": "E3 Geolocation",
+      "filepath": "D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Munnar 4 - 6 July 2024\\IMG_9412.JPG",
+      "description": "Transit route waypoint (Mysuru -> Bandipur/Wayanad -> Munnar) on 2024-07-03.",
+      "decided_at": "2026-12-23T18:30:00.000Z"
+    },
+    "E3 Geolocation::D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Munnar 4 - 6 July 2024\\IMG_9413.MOV": {
+      "status": "false-positive",
+      "engine_id": "E3 Geolocation",
+      "filepath": "D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Munnar 4 - 6 July 2024\\IMG_9413.MOV",
+      "description": "Transit route waypoint (Mysuru -> Bandipur/Wayanad -> Munnar) on 2024-07-03.",
+      "decided_at": "2026-12-23T18:30:00.000Z"
+    },
+    "E3 Geolocation::D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Munnar 4 - 6 July 2024\\IMG_9414.JPG": {
+      "status": "false-positive",
+      "engine_id": "E3 Geolocation",
+      "filepath": "D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Munnar 4 - 6 July 2024\\IMG_9414.JPG",
+      "description": "Transit route waypoint (Mysuru -> Bandipur/Wayanad -> Munnar) on 2024-07-03.",
+      "decided_at": "2026-12-23T18:30:00.000Z"
+    },
+    "E3 Geolocation::D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Munnar 4 - 6 July 2024\\IMG_9415.JPG": {
+      "status": "false-positive",
+      "engine_id": "E3 Geolocation",
+      "filepath": "D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Munnar 4 - 6 July 2024\\IMG_9415.JPG",
+      "description": "Transit route waypoint (Mysuru -> Bandipur/Wayanad -> Munnar) on 2024-07-03.",
+      "decided_at": "2026-12-23T18:30:00.000Z"
+    },
+    "E3 Geolocation::D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Munnar 4 - 6 July 2024\\IMG_9416.MOV": {
+      "status": "false-positive",
+      "engine_id": "E3 Geolocation",
+      "filepath": "D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Munnar 4 - 6 July 2024\\IMG_9416.MOV",
+      "description": "Transit route waypoint (Mysuru -> Bandipur/Wayanad -> Munnar) on 2024-07-03.",
+      "decided_at": "2026-12-23T18:30:00.000Z"
+    },
+    "E3 Geolocation::D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Munnar 4 - 6 July 2024\\IMG_9417.MOV": {
+      "status": "false-positive",
+      "engine_id": "E3 Geolocation",
+      "filepath": "D:\\RClone - Active\\Personal\\VVIET 2022 - 2025\\Munnar 4 - 6 July 2024\\IMG_9417.MOV",
+      "description": "Transit route waypoint (Mysuru -> Bandipur/Wayanad -> Munnar) on 2024-07-03.",
+      "decided_at": "2026-12-23T18:30:00.000Z"
     }
   }
 }
