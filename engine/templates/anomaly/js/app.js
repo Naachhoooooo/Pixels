@@ -1,25 +1,240 @@
+function escapeHtml(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function setupFavicon() {
+  const link = document.getElementById("app-favicon");
+  const assets = window.LOGO_ASSETS || {};
+  if (!link || (!assets.white && !assets.black)) return;
+
+  const updateFavicon = () => {
+    const prefersLight =
+      window.matchMedia &&
+      window.matchMedia("(prefers-color-scheme: light)").matches;
+    link.href =
+      prefersLight && assets.black ? assets.black : assets.white || assets.black;
+  };
+
+  updateFavicon();
+  if (window.matchMedia) {
+    const mq = window.matchMedia("(prefers-color-scheme: light)");
+    if (mq.addEventListener) mq.addEventListener("change", updateFavicon);
+  }
+}
+
+function formatLibraryBytes(bytes) {
+  let val = Number(bytes || 0);
+  if (!val || val <= 0) return "0 B";
+  const units = ["B", "KB", "MB", "GB", "TB", "PB"];
+  let idx = 0;
+  while (val >= 1024 && idx < units.length - 1) {
+    val /= 1024;
+    idx++;
+  }
+  return `${idx === 0 ? Math.round(val) : val.toFixed(3)} ${units[idx]}`;
+}
+
+function renderLibrarySummaryCard(periodKey) {
+  const lib = (window.LIBRARY_STATS && window.LIBRARY_STATS.library) || {};
+  const meta = (window.LIBRARY_STATS && window.LIBRARY_STATS.metadata) || {};
+  const totalFiles = Number(lib.total_files ?? meta.total ?? 0);
+  const totalBytes = Number(lib.total_bytes || 0);
+
+  const sizeEl = document.getElementById("lib-total-size");
+  const filesEl = document.getElementById("lib-total-files");
+  const deltaEl = document.getElementById("delta-lib-files");
+  const cardEl = document.getElementById("library-size-card");
+
+  if (sizeEl) sizeEl.textContent = totalBytes > 0 ? formatLibraryBytes(totalBytes) : "—";
+  if (filesEl) filesEl.textContent = totalFiles.toLocaleString();
+
+  const snapshots = Array.isArray(window.METRICS_HISTORY) ? window.METRICS_HISTORY : [];
+  const activeWin = periodKey || (typeof historyPeriod !== "undefined" ? historyPeriod : "all");
+  const filtered = typeof filterHistoryByPeriod === "function"
+    ? filterHistoryByPeriod(snapshots, activeWin)
+    : snapshots;
+  const pts = filtered.filter((s) => typeof s.total_files === "number");
+
+  let deltaNote = "";
+  if (deltaEl) {
+    if (pts.length <= 1) {
+      deltaEl.className = "delta-chip neutral";
+      deltaEl.textContent = "Baseline";
+    } else {
+      const diff = totalFiles - Number(pts[0].total_files || 0);
+      if (diff === 0) {
+        deltaEl.className = "delta-chip neutral";
+        deltaEl.textContent = "— 0";
+      } else if (diff > 0) {
+        deltaEl.className = "delta-chip good";
+        deltaEl.textContent = `▲ +${diff.toLocaleString()}`;
+      } else {
+        deltaEl.className = "delta-chip warn";
+        deltaEl.textContent = `▼ ${diff.toLocaleString()}`;
+      }
+      if (pts.length >= 2) {
+        const prev = pts[pts.length - 2];
+        const lastDiff = totalFiles - Number(prev.total_files || 0);
+        const lastSign = lastDiff > 0 ? `+${lastDiff.toLocaleString()}` : lastDiff.toLocaleString();
+        deltaNote = `Last run: ${lastSign} files`;
+      }
+    }
+  }
+
+  if (cardEl && totalBytes > 0 && lib.by_category_bytes) {
+    const b = lib.by_category_bytes;
+    const parts = [];
+    if (b.image) parts.push(`Images: ${formatLibraryBytes(b.image)}`);
+    if (b.video) parts.push(`Videos: ${formatLibraryBytes(b.video)}`);
+    if (b.audio) parts.push(`Audio: ${formatLibraryBytes(b.audio)}`);
+    if (b.other) parts.push(`Other: ${formatLibraryBytes(b.other)}`);
+    if (deltaNote) parts.push(deltaNote);
+    if (parts.length) cardEl.title = `Library Footprint · ${parts.join(" | ")}`;
+  }
+}
+
 function renderHomeView() {
   const stats = computeGlobalStats(ALL_ROWS);
-
-  document.getElementById("stat-total").textContent =
-    stats.total.toLocaleString();
-
-  document.getElementById("stat-pending").textContent =
-    stats.pending.toLocaleString();
-
-  document.getElementById("stat-reviewed").textContent =
-    stats.reviewed.toLocaleString();
-
-  document.getElementById("stat-high").textContent =
-    stats.sev.high.toLocaleString();
-
-  document.getElementById("stat-medium").textContent =
-    stats.sev.medium.toLocaleString();
-
-  document.getElementById("stat-low").textContent = (
-    stats.sev.low + stats.sev.info
-  ).toLocaleString();
+  renderLibrarySummaryCard();
+  renderPendingSortingCard();
+  renderVerificationCard();
   renderCharts(stats);
+}
+
+function renderVerificationCard() {
+  const v = (window.LIBRARY_STATS && window.LIBRARY_STATS.verification) || {
+    folders: { total: 0, verified: 0, needs_reverification: 0, unverified: 0, pct: 0 },
+    files: { total: 0, verified: 0, needs_reverification: 0, unverified: 0, pct: 0 },
+  };
+  const f = v.folders || { total: 0, verified: 0, needs_reverification: 0, unverified: 0, pct: 0 };
+  const fl = v.files || { total: 0, verified: 0, needs_reverification: 0, unverified: 0, pct: 0 };
+
+  const subEl = document.getElementById("verif-subtitle");
+  if (subEl) {
+    subEl.textContent = `${f.total.toLocaleString()} folders · ${fl.total.toLocaleString()} files tracked`;
+  }
+
+  const badgeEl = document.getElementById("verif-overall-badge");
+  if (badgeEl) {
+    badgeEl.textContent = `${Number(fl.pct || 0).toFixed(1)}% Files Verified`;
+    badgeEl.classList.toggle("is-zero", (fl.verified || 0) === 0);
+  }
+
+  const setEl = (id, txt) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = txt;
+  };
+
+  setEl("verif-folders-pct", `${Number(f.pct || 0).toFixed(1)}%`);
+  setEl("verif-folders-val", `${f.verified.toLocaleString()} / ${f.total.toLocaleString()}`);
+  setEl(
+    "verif-folders-sub",
+    `${f.needs_reverification.toLocaleString()} re-verify · ${f.unverified.toLocaleString()} pending`,
+  );
+
+  setEl("verif-files-pct", `${Number(fl.pct || 0).toFixed(1)}%`);
+  setEl("verif-files-val", `${fl.verified.toLocaleString()} / ${fl.total.toLocaleString()}`);
+  setEl(
+    "verif-files-sub",
+    `${fl.needs_reverification.toLocaleString()} re-verify · ${fl.unverified.toLocaleString()} pending`,
+  );
+}
+
+function renderPendingSortingCard() {
+  const ps = (window.LIBRARY_STATS && window.LIBRARY_STATS.pending_sorting) || {
+    root_path: "",
+    total: 0,
+    image: 0,
+    video: 0,
+    audio: 0,
+    other: 0,
+    folders: [],
+  };
+
+  const totalBadge = document.getElementById("ps-total-badge");
+  const subtitleEl = document.getElementById("ps-root-subtitle");
+  const pillsEl = document.getElementById("ps-summary-pills");
+  const listEl = document.getElementById("ps-folder-list");
+  if (!totalBadge || !pillsEl || !listEl) return;
+
+  const totalFiles = ps.total || 0;
+  totalBadge.textContent = `${totalFiles.toLocaleString()} ${totalFiles === 1 ? "file" : "files"}`;
+
+  if (subtitleEl) {
+    if (ps.root_path) {
+      const folderUri = `pixels://folder/?${encodeURIComponent(ps.root_path)}`;
+      subtitleEl.innerHTML = `<a href="${folderUri}" title="Open Organize folder in Explorer">${escapeHtml(ps.root_path)}</a>`;
+    } else {
+      subtitleEl.textContent = "Organize folder manual queue";
+    }
+  }
+
+  let pillsHtml = `
+    <span class="media-pill img">${(ps.image || 0).toLocaleString()} Images</span>
+    <span class="media-pill vid">${(ps.video || 0).toLocaleString()} Videos</span>
+  `;
+  if ((ps.audio || 0) > 0) {
+    pillsHtml += `<span class="media-pill aud">${ps.audio.toLocaleString()} Audio</span>`;
+  }
+  if ((ps.other || 0) > 0) {
+    pillsHtml += `<span class="media-pill">${ps.other.toLocaleString()} Other</span>`;
+  }
+  pillsEl.innerHTML = pillsHtml;
+
+  const folders = ps.folders || [];
+  if (folders.length === 0) {
+    listEl.innerHTML = `<div class="ps-empty-state">No files remaining in the Organize folder.</div>`;
+    return;
+  }
+
+  listEl.innerHTML = folders
+    .map((f) => {
+      const pct = totalFiles > 0 ? Math.round((f.total / totalFiles) * 100) : 0;
+      const folderHref = f.path
+        ? `pixels://folder/?${encodeURIComponent(f.path)}`
+        : "#";
+      const iconSvg = f.is_root
+        ? `<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>`
+        : `<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"></path></svg>`;
+      const rootBadge = f.is_root
+        ? `<span class="ps-folder-tag">Root</span>`
+        : "";
+      const audioText =
+        (f.audio || 0) > 0
+          ? `<span>·</span><span>${f.audio.toLocaleString()} Audio</span>`
+          : "";
+      const otherText =
+        (f.other || 0) > 0
+          ? `<span>·</span><span>${f.other.toLocaleString()} Other</span>`
+          : "";
+
+      return `
+        <div class="ps-folder-row">
+          <div class="ps-folder-fill" style="width: ${pct}%;"></div>
+          <div class="ps-folder-top">
+            <a class="ps-folder-name" href="${folderHref}" title="Open ${escapeHtml(f.path || f.name)} in Explorer">
+              ${iconSvg}
+              <span>${escapeHtml(f.name)}</span>
+              ${rootBadge}
+            </a>
+            <span class="ps-folder-count">${f.total.toLocaleString()} <span style="font-weight:400; color:var(--text-mid); font-size:11px;">(${pct}%)</span></span>
+          </div>
+          <div class="ps-folder-breakdown">
+            <span>${(f.image || 0).toLocaleString()} Images</span>
+            <span>·</span>
+            <span>${(f.video || 0).toLocaleString()} Videos</span>
+            ${audioText}
+            ${otherText}
+          </div>
+        </div>
+      `;
+    })
+    .join("");
 }
 
 function setupEngineHeader(engine) {
@@ -356,6 +571,21 @@ function setupHelpPopover() {
     } else if (e.key === "Escape") {
       toggleHelp(false);
     }
+  });
+}
+
+function setupHistoryPeriodSelector() {
+  const container = document.getElementById("history-period-selector");
+  if (!container) return;
+  container.querySelectorAll(".history-pill-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      container.querySelectorAll(".history-pill-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      historyPeriod = btn.dataset.period || "all";
+      const stats = computeGlobalStats(ALL_ROWS);
+      renderLibrarySummaryCard(historyPeriod);
+      renderCardHistoryBackgrounds(stats, historyPeriod);
+    });
   });
 }
 

@@ -169,9 +169,12 @@ window.renderE4CardContext = function(r, cleanCardId) {
               <div class="burst-verdict-desc">
                 <strong>${leaf1}</strong> and <strong>${leaf2}</strong> share active capture timestamps across <strong>${overlapDays} days</strong> (${overlapStartPretty} to ${overlapEndPretty}). Event boundaries should be distinct to ensure clean gallery chronological timeline grouping.
               </div>
-              <div class="burst-verdict-actions" style="margin-top: 8px;">
+              <div class="burst-verdict-actions" style="margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap;">
                 <button class="btn fc-btn success action-reviewed" data-id="${r.id}" style="font-size: 11.5px; padding: 5px 12px; font-weight: 600;">
                   ✓ Confirm Sibling Albums (Mark Reviewed)
+                </button>
+                <button class="btn fc-btn warn action-fp" data-id="${r.id}" style="font-size: 11.5px; padding: 5px 12px; font-weight: 600;">
+                  Mark False-Positive
                 </button>
               </div>
             </div>
@@ -225,9 +228,12 @@ window.renderE4CardContext = function(r, cleanCardId) {
               <div class="burst-verdict-desc">
                 Folder <strong>${curFolderLeaf}</strong> contains only <strong>${fileCount} items</strong> (log-normal density score <strong>${zScore}</strong>). Consider merging its contents into parent directory <strong>${parentFolder}</strong> or consolidating with adjacent albums.
               </div>
-              <div class="burst-verdict-actions" style="margin-top: 8px;">
+              <div class="burst-verdict-actions" style="margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap;">
                 <button class="btn fc-btn success action-reviewed" data-id="${r.id}" style="font-size: 11.5px; padding: 5px 12px; font-weight: 600;">
                   ✓ Confirm Thin Album (Mark Reviewed)
+                </button>
+                <button class="btn fc-btn warn action-fp" data-id="${r.id}" style="font-size: 11.5px; padding: 5px 12px; font-weight: 600;">
+                  Mark False-Positive
                 </button>
               </div>
             </div>
@@ -275,9 +281,12 @@ window.renderE4CardContext = function(r, cleanCardId) {
               <div class="burst-verdict-desc">
                 Solitary media file isolated in a deep directory hierarchy with no sibling items. Promote file to parent album to simplify memory navigation.
               </div>
-              <div class="burst-verdict-actions" style="margin-top: 8px;">
+              <div class="burst-verdict-actions" style="margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap;">
                 <button class="btn fc-btn success action-reviewed" data-id="${r.id}" style="font-size: 11.5px; padding: 5px 12px; font-weight: 600;">
                   ✓ Confirm Deep Structure (Mark Reviewed)
+                </button>
+                <button class="btn fc-btn warn action-fp" data-id="${r.id}" style="font-size: 11.5px; padding: 5px 12px; font-weight: 600;">
+                  Mark False-Positive
                 </button>
               </div>
             </div>

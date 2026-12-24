@@ -5,7 +5,7 @@
    ========================================================================== */
 
 .pq-inspector-stage {
-  flex: 1 1 auto;
+  flex: 1 1 0;
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
@@ -13,8 +13,23 @@
   min-height: 0;
   width: 100%;
   margin: 0;
-  padding-bottom: 20px;
+  padding: 2px 6px 18px 0;
+  overflow-y: auto;
+  overflow-x: hidden;
   box-sizing: border-box;
+}
+
+.pq-inspector-stage::-webkit-scrollbar {
+  width: 6px;
+}
+
+.pq-inspector-stage::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 3px;
+}
+
+:root[data-theme="light"] .pq-inspector-stage::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.18);
 }
 
 .pq-inspector-stage .pq-analysis-studio {
@@ -76,11 +91,27 @@
   width: 100% !important;
 }
 
-/* Large, High-Resolution Media Viewer (360px–420px height) */
+/* Full-Width Bottom Engine Telemetry & Scrubber Band */
+.pq-studio-telemetry-band {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pq-studio-telemetry-band .drift-timeline-bar,
+.pq-studio-telemetry-band .burst-forensic-strip {
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+/* Large, High-Resolution Media Viewer (Balanced for full-width telemetry band below) */
 .pq-studio-hero-viewer {
   width: 100% !important;
-  height: 380px !important;
-  max-height: 420px !important;
+  height: clamp(300px, 44vh, 460px) !important;
+  max-height: 460px !important;
   border-radius: var(--radius) !important;
   overflow: hidden !important;
   background: #080b10 !important;
@@ -335,7 +366,6 @@
   overflow-y: auto !important;
 }
 
-.pq-inspector-dock,
 .pq-inspector-header {
   flex-shrink: 0;
   position: sticky;
@@ -651,7 +681,9 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 8px 16px;
+  height: 32px;
+  padding: 0 14px;
+  box-sizing: border-box;
   border-radius: 99px;
   cursor: pointer;
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
@@ -676,7 +708,9 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 8px 16px;
+  height: 32px;
+  padding: 0 14px;
+  box-sizing: border-box;
   font-weight: 600;
   font-size: 12px;
   color: #fbbf24;
@@ -700,16 +734,18 @@
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  padding: 8px 22px;
+  height: 32px;
+  padding: 0 16px;
+  box-sizing: border-box;
   font-weight: 700;
-  font-size: 12.5px;
+  font-size: 12px;
   color: #ffffff;
   background: linear-gradient(135deg, #10b981 0%, #059669 100%);
   border: 1px solid rgba(52, 211, 153, 0.45);
   border-radius: 99px;
   cursor: pointer;
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-  box-shadow: 0 4px 16px rgba(16, 185, 129, 0.35);
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.28);
   user-select: none;
 }
 

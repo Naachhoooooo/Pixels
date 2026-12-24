@@ -1,13 +1,16 @@
 <!doctype html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <title>Project Pixels - Anomaly Report</title>
+  <link id="app-favicon" rel="icon" type="image/png" href="__FAVICON_WHITE_URI__" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
     __STYLE_CSS__
   </style>
 </head>
+
 <body>
   <div id="top-progress-bar" class="top-progress-bar">
     <div id="top-prog-triaged" style="
@@ -37,45 +40,14 @@
   <!-- Sidebar -->
   <aside class="sidebar">
     <div class="sidebar-header">
-      <button class="btn" id="sidebar-toggle" title="Toggle Sidebar (Collapse / Expand)" style="
-            width: 36px;
-            height: 36px;
-            padding: 0;
-            background: transparent;
-            border: 1px solid transparent;
-            border-radius: var(--radius-sm);
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            flex-shrink: 0;
-            color: var(--text-mid);
-            transition: all 0.2s ease;
-          ">
-        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"></path>
-        </svg>
+      <button class="btn" id="sidebar-toggle" title="Toggle Sidebar (Collapse / Expand)">
+        <img src="__LOGO_WHITE_URI__" alt="Pixels" class="sidebar-logo-img logo-dark-theme" />
+        <img src="__LOGO_BLACK_URI__" alt="Pixels" class="sidebar-logo-img logo-light-theme" />
       </button>
-      <h1 id="sidebar-title" style="
-            margin: 0;
-            font-size: 16px;
-            font-weight: 600;
-            letter-spacing: 0.05em;
-            text-transform: uppercase;
-            color: var(--text-hi);
-            overflow: hidden;
-            white-space: nowrap;
-          ">
-        <div style="display: flex; flex-direction: column; gap: 2px">
-          <span style="
-                font-size: 10px;
-                font-weight: 600;
-                letter-spacing: 0.05em;
-                color: var(--text-mid);
-                text-transform: uppercase;
-              ">Project Pixels</span>
-          <div style="display: flex; align-items: center">Anomaly Engine</div>
-        </div>
+      <span class="sidebar-brand-divider" aria-hidden="true"></span>
+      <h1 id="sidebar-title" class="sidebar-brand-title">
+        <span>ANOMALY</span>
+        <span>ENGINE</span>
       </h1>
     </div>
     <div class="nav-menu" id="nav-menu">
@@ -263,55 +235,148 @@
   <main class="main-content">
     <!-- Home View -->
     <section id="view-home" class="view-section active">
-      <div class="engine-header">
-        <h2>Overview Dashboard</h2>
-        <p class="engine-desc">
-          Aggregate statistics across all anomaly engines.
-        </p>
-      </div>
-      <div class="dashboard-grid">
-        <div class="stat-card glass primary">
-          <div class="stat-value" id="stat-total">0</div>
-          <div class="stat-label">Total Flagged</div>
+      <div class="overview-topbar">
+        <div class="engine-header">
+          <h2>Overview Dashboard</h2>
+          <p class="engine-desc">
+            Aggregate statistics across all anomaly engines.
+          </p>
         </div>
-        <div class="stat-card glass pending">
-          <div class="stat-value" id="stat-pending">0</div>
-          <div class="stat-label">Pending Action</div>
-        </div>
-        <div class="stat-card glass success">
-          <div class="stat-value" id="stat-reviewed">0</div>
-          <div class="stat-label">Reviewed / FP</div>
-        </div>
-        <div class="stat-card glass danger">
-          <div class="stat-value" id="stat-high">0</div>
-          <div class="stat-label">High Severity</div>
-        </div>
-        <div class="stat-card glass warning">
-          <div class="stat-value" id="stat-medium">0</div>
-          <div class="stat-label">Medium Severity</div>
-        </div>
-        <div class="stat-card glass info">
-          <div class="stat-value" id="stat-low">0</div>
-          <div class="stat-label">Low / Info</div>
+        <div class="history-toolbar">
+          <div class="library-mini-card glass" id="library-size-card" title="Scanned library footprint">
+            <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" class="lib-mini-icon">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4"></path>
+            </svg>
+            <div class="lib-mini-item">
+              <span class="lib-mini-label">Library Size</span>
+              <span class="lib-mini-value" id="lib-total-size">—</span>
+            </div>
+            <span class="lib-mini-divider" aria-hidden="true"></span>
+            <div class="lib-mini-item">
+              <span class="lib-mini-label">Total Files</span>
+              <span class="lib-mini-value" id="lib-total-files">—</span>
+              <span class="delta-chip neutral" id="delta-lib-files"></span>
+            </div>
+          </div>
+          <div class="history-pill-group" id="history-period-selector" title="History window for card background graphs">
+            <button class="history-pill-btn" data-period="7d">7D</button>
+            <button class="history-pill-btn" data-period="30d">30D</button>
+            <button class="history-pill-btn" data-period="90d">90D</button>
+            <button class="history-pill-btn active" data-period="all">All Runs</button>
+          </div>
         </div>
       </div>
       <div class="charts-grid">
         <div class="chart-container glass">
-          <h3>Triage Progress</h3>
+          <div class="card-bg-graph" id="bg-graph-progress"></div>
+          <span class="card-bg-caption" id="bg-cap-progress"></span>
+          <div class="insight-header">
+            <div>
+              <h3>Triage Progress</h3>
+              <p class="insight-subtitle"><span id="prog-subtitle">Reviewed &amp; FP vs. Pending</span><span class="delta-chip neutral" id="delta-progress"></span></p>
+            </div>
+            <span class="verif-overall-badge" id="prog-pct-badge">0.0% Done</span>
+          </div>
+          <div class="media-pills-row" id="prog-summary-pills"></div>
           <div class="chart-wrapper">
             <canvas id="chart-progress"></canvas>
           </div>
         </div>
         <div class="chart-container glass">
-          <h3>Severity Distribution</h3>
+          <div class="card-bg-graph" id="bg-graph-severity"></div>
+          <span class="card-bg-caption" id="bg-cap-severity"></span>
+          <div class="insight-header">
+            <div>
+              <h3>Severity Distribution</h3>
+              <p class="insight-subtitle"><span id="sev-subtitle">Flagged items by severity tier</span><span class="delta-chip neutral" id="delta-severity"></span></p>
+            </div>
+            <span class="sev-high-badge" id="sev-high-badge">0 High</span>
+          </div>
+          <div class="media-pills-row" id="sev-summary-pills"></div>
           <div class="chart-wrapper">
             <canvas id="chart-severity"></canvas>
           </div>
         </div>
         <div class="chart-container glass">
-          <h3>Findings By Engine</h3>
+          <div class="card-bg-graph" id="bg-graph-engines"></div>
+          <span class="card-bg-caption" id="bg-cap-engines"></span>
+          <div class="insight-header">
+            <div>
+              <h3>Findings By Engine</h3>
+              <p class="insight-subtitle"><span id="eng-subtitle">Pending anomalies by engine</span><span class="delta-chip neutral" id="delta-engines"></span></p>
+            </div>
+            <span class="eng-active-badge" id="eng-active-badge">0 Active</span>
+          </div>
+          <div class="media-pills-row" id="eng-summary-pills"></div>
           <div class="chart-wrapper">
             <canvas id="chart-engines"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="library-insights-grid">
+        <div class="insight-card glass" id="pending-sorting-card">
+          <div class="card-bg-graph" id="bg-graph-sorting"></div>
+          <span class="card-bg-caption" id="bg-cap-sorting"></span>
+          <div class="insight-header">
+            <div>
+              <h3>Pending Sorting</h3>
+              <p class="insight-subtitle"><span id="ps-root-subtitle">Organize folder manual queue</span><span class="delta-chip neutral" id="delta-sorting"></span></p>
+            </div>
+            <div class="ps-header-right">
+              <span class="ps-total-badge" id="ps-total-badge">0 files</span>
+            </div>
+          </div>
+          <div class="media-pills-row" id="ps-summary-pills"></div>
+          <div class="ps-folder-list" id="ps-folder-list"></div>
+        </div>
+
+        <div class="chart-container glass insight-chart-card" id="metadata-chart-card">
+          <div class="card-bg-graph" id="bg-graph-metadata"></div>
+          <span class="card-bg-caption" id="bg-cap-metadata"></span>
+          <div class="insight-header">
+            <div>
+              <h3>Missing EXIF Date &amp; Location</h3>
+              <p class="insight-subtitle"><span id="meta-chart-subtitle">Library-wide metadata coverage</span><span class="delta-chip neutral" id="delta-metadata"></span></p>
+            </div>
+            <span class="sev-high-badge" id="meta-total-badge">0 No Date</span>
+          </div>
+          <div class="media-pills-row" id="meta-summary-pills"></div>
+          <div class="chart-wrapper">
+            <canvas id="chart-metadata"></canvas>
+          </div>
+        </div>
+
+        <div class="insight-card glass" id="verification-card">
+          <div class="card-bg-graph" id="bg-graph-verification"></div>
+          <span class="card-bg-caption" id="bg-cap-verification"></span>
+          <div class="insight-header">
+            <div>
+              <h3>Folder &amp; File Verification</h3>
+              <p class="insight-subtitle"><span id="verif-subtitle">Cryptographic integrity manifest</span><span class="delta-chip neutral" id="delta-verification"></span></p>
+            </div>
+            <span class="verif-overall-badge" id="verif-overall-badge">0.0% Verified</span>
+          </div>
+          <div class="verif-stats-grid" id="verif-stats-grid">
+            <div class="verif-stat-box">
+              <div class="verif-stat-top">
+                <span class="verif-stat-label">Folders Verified</span>
+                <span class="verif-stat-pct" id="verif-folders-pct">0.0%</span>
+              </div>
+              <div class="verif-stat-val" id="verif-folders-val">0 / 0</div>
+              <div class="verif-stat-sub" id="verif-folders-sub">0 re-verify · 0 pending</div>
+            </div>
+            <div class="verif-stat-box">
+              <div class="verif-stat-top">
+                <span class="verif-stat-label">Files Verified</span>
+                <span class="verif-stat-pct" id="verif-files-pct">0.0%</span>
+              </div>
+              <div class="verif-stat-val" id="verif-files-val">0 / 0</div>
+              <div class="verif-stat-sub" id="verif-files-sub">0 re-verify · 0 pending</div>
+            </div>
+          </div>
+          <div class="chart-wrapper verif-chart-wrap">
+            <canvas id="chart-verification"></canvas>
           </div>
         </div>
       </div>
@@ -328,29 +393,29 @@
           <div class="pq-controls-left">
             <span class="pq-controls-label">Order:</span>
             <div class="pq-pill-selector">
-              <button class="pq-mode-pill active" id="pq-sort-guide-btn" title="Sort by Remediation Guide order (E5 -> E2 -> E1 -> E6 -> E3 -> E7 -> E4), grouped by album folder">
-                <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path></svg>
+              <button class="pq-mode-pill active" id="pq-sort-guide-btn"
+                title="Sort by Remediation Guide order (E5 -> E2 -> E1 -> E6 -> E3 -> E7 -> E4), grouped by album folder">
+                <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round"
+                    d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z">
+                  </path>
+                </svg>
                 <span>Remediation Guide</span>
               </button>
-              <button class="pq-mode-pill" id="pq-sort-sev-btn" title="Sort strictly by severity: High -> Medium -> Low">
-                <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+              <button class="pq-mode-pill" id="pq-sort-sev-btn"
+                title="Sort strictly by severity: High -> Medium -> Low">
+                <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                </svg>
                 <span>Severity First</span>
               </button>
             </div>
             <div class="pq-filter-group">
               <span class="pq-controls-label">Focus:</span>
-              <select class="pq-select" id="pq-engine-filter-select" title="Filter pending tasks to a specific engine or view all">
+              <select class="pq-select" id="pq-engine-filter-select"
+                title="Filter pending items to a specific engine or view all">
                 <option value="all">All Engines (Full Workflow)</option>
               </select>
-            </div>
-          </div>
-          <div class="pq-controls-right">
-            <div class="pq-jump-group">
-              <span class="pq-controls-label">Jump to:</span>
-              <div class="pq-jump-input-wrap">
-                <input type="number" id="pq-jump-input" min="1" placeholder="Task #" title="Enter task number and press Enter" />
-                <span id="pq-jump-total-text" class="pq-jump-total">/ 0</span>
-              </div>
             </div>
           </div>
         </div>
@@ -360,45 +425,38 @@
         <!-- Rendered card dynamically injected here in full-screen mode -->
       </div>
 
-      <!-- Sticky Floating Bottom Command Dock: Concept 2 Floating Glass Island -->
+      <!-- Pinned Slim Footer Bar -->
       <div class="pq-inspector-dock" id="pq-inspector-dock">
-        <!-- Left: Interactive Task Counter with Severity Indicator -->
+        <!-- Left: Unified Segmented Stepper + Click-to-Jump Counter -->
         <div class="pq-dock-left">
-          <div class="pq-dock-counter-wrapper">
-            <div class="pq-dock-task-count" id="pq-counter-text" title="Click to jump directly to a task number">
-              <span class="pq-dock-sev-dot" id="pq-dock-sev-dot" title="Severity"></span>
-              <span class="pq-dock-counter-val" id="pq-dock-counter-val">1 of 0</span>
-            </div>
-            <input type="number" id="pq-dock-jump-input" class="pq-dock-jump-input" min="1" placeholder="Task #" style="display: none;" title="Type task number and press Enter" />
-          </div>
-        </div>
-
-        <!-- Center: Centered Navigation Stepper -->
-        <div class="pq-dock-center">
           <div class="pq-stepper-btn-group">
-            <button class="btn pq-nav-btn pq-engine-skip-btn" id="pq-prev-engine-btn" title="Jump to Previous Engine in Remediation Guide (Shift+Left)">
-              <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M11 19l-7-7 7-7m8 14l-7-7 7-7"></path>
-              </svg>
-            </button>
-            <button class="btn pq-nav-btn pq-task-nav-btn" id="pq-prev-btn" title="Previous Pending Task (Left Arrow)">
-              <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <button class="btn pq-nav-btn pq-task-nav-btn" id="pq-prev-btn" title="Previous Pending Item (Left Arrow)">
+              <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"></path>
               </svg>
-              <span>Previous</span>
             </button>
-            <button class="btn pq-nav-btn pq-task-nav-btn" id="pq-next-btn" title="Next Pending Task (Right Arrow)">
-              <span>Next</span>
-              <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <div class="pq-dock-counter-wrapper">
+              <div class="pq-dock-task-count" id="pq-counter-text" title="Click to jump to item #">
+                <span class="pq-dock-sev-dot" id="pq-dock-sev-dot" title="Severity"></span>
+                <span class="pq-dock-counter-val" id="pq-dock-counter-val"><span class="pq-cnt-cur">1</span><span class="pq-cnt-sep">/</span><span class="pq-cnt-tot">0</span></span>
+                <svg class="pq-dock-jump-icon" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8 9l4-4 4 4m0 6l-4 4-4-4"></path>
+                </svg>
+              </div>
+              <input type="number" id="pq-dock-jump-input" class="pq-dock-jump-input" min="1" placeholder="#"
+                style="display: none;" title="Type item number and press Enter" />
+            </div>
+            <button class="btn pq-nav-btn pq-task-nav-btn" id="pq-next-btn" title="Next Pending Item (Right Arrow)">
+              <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path>
               </svg>
             </button>
-            <button class="btn pq-nav-btn pq-engine-skip-btn" id="pq-next-engine-btn" title="Jump to Next Engine in Remediation Guide (Shift+Right)">
-              <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M13 5l7 7-7 7M5 5l7 7-7 7"></path>
-              </svg>
-            </button>
           </div>
+        </div>
+
+        <!-- Center: Live Context Breadcrumb -->
+        <div class="pq-dock-center">
+          <div class="pq-dock-breadcrumb" id="pq-dock-breadcrumb"></div>
         </div>
 
         <!-- Right: Primary Decision Engine Actions -->
@@ -509,10 +567,17 @@
     window.DATA = __JSON_DATA__;
     window.SAVED_STATE_FULL = __SAVED_STATE_FULL__;
     window.STATE_FILE_PATH = __STATE_FILE_PATH__;
+    window.LIBRARY_STATS = __LIBRARY_STATS__;
+    window.METRICS_HISTORY = __METRICS_HISTORY__;
+    window.LOGO_ASSETS = {
+      white: "__FAVICON_WHITE_URI__",
+      black: "__FAVICON_BLACK_URI__",
+    };
   </script>
   <script>
     __APP_JS__;
   </script>
   <div id="toast-container" class="toast-container"></div>
 </body>
+
 </html>

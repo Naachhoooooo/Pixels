@@ -67,6 +67,7 @@ function renderPendingQueueView() {
   const counterText = document.getElementById("pq-counter-text");
   const counterVal = document.getElementById("pq-dock-counter-val");
   const sevDot = document.getElementById("pq-dock-sev-dot");
+  const breadcrumbEl = document.getElementById("pq-dock-breadcrumb");
   const prevBtn = document.getElementById("pq-prev-btn");
   const nextBtn = document.getElementById("pq-next-btn");
   const prevEngBtn = document.getElementById("pq-prev-engine-btn");
@@ -76,8 +77,12 @@ function renderPendingQueueView() {
   if (!stage) return;
 
   if (pendingRows.length === 0) {
-    if (counterVal) counterVal.textContent = "0 of 0";
-    else if (counterText) counterText.textContent = "0 of 0";
+    if (counterVal) {
+      counterVal.innerHTML = `<span class="pq-cnt-cur">0</span><span class="pq-cnt-sep">/</span><span class="pq-cnt-tot">0</span>`;
+    } else if (counterText) {
+      counterText.textContent = "0 / 0";
+    }
+    if (breadcrumbEl) breadcrumbEl.textContent = "";
     if (sevDot) sevDot.className = "pq-dock-sev-dot";
     if (prevBtn) prevBtn.disabled = true;
     if (nextBtn) nextBtn.disabled = true;
@@ -152,9 +157,17 @@ function renderPendingQueueView() {
   const itemInEngineIdx = enginePendingRows.findIndex((r) => r.id === cur.id);
 
   if (counterVal) {
-    counterVal.textContent = `${itemInEngineIdx + 1} of ${enginePendingRows.length}`;
+    counterVal.innerHTML = `<span class="pq-cnt-cur">${itemInEngineIdx + 1}</span><span class="pq-cnt-sep">/</span><span class="pq-cnt-tot">${enginePendingRows.length}</span>`;
   } else if (counterText) {
-    counterText.textContent = `${itemInEngineIdx + 1} of ${enginePendingRows.length}`;
+    counterText.textContent = `${itemInEngineIdx + 1} / ${enginePendingRows.length}`;
+  }
+
+  if (breadcrumbEl) {
+    const folderLeaf =
+      (cur.folder || "").split(/[\\/]/).filter(Boolean).pop() ||
+      (cur.filepath ? cur.filepath.split(/[\\/]/).slice(-2, -1)[0] : "") ||
+      "Library";
+    breadcrumbEl.innerHTML = `<span class="pq-bc-engine">${engineShortName}</span><span class="pq-bc-sep">·</span><span class="pq-bc-folder" title="${folderLeaf}">${folderLeaf}</span><span class="pq-bc-sep">·</span><span class="pq-bc-rem">${pendingRows.length.toLocaleString()} remaining</span>`;
   }
 
   if (sevDot) {
@@ -176,16 +189,15 @@ function renderPendingQueueView() {
       curEnginePos < 0 || curEnginePos >= uniqueEnginesInQueue.length - 1;
   }
 
+  // Album Context Bar + Studio HTML first (so E4/E6 derived remediation commands populate before Copy Fix)
+  const albumBarHtml = renderAlbumContextBarHtml(cur, pendingRows);
+  const studioHtml = renderPendingStudioHtml(cur);
+
   // Bottom action buttons
   if (headerActions) {
     let copyFixHtml = "";
-    if (cur.remediation_command) {
-      const rawCmds = cur.remediation_command.split("|||");
-      const cleanCmds = rawCmds.map((c) => {
-        const match = c.trim().match(/^\[(.*?)\]\s*(.*)/);
-        return match ? match[2] : c.trim();
-      });
-      const fullScript = cleanCmds.join(" ; ");
+    const fullScript = getQuickFixCommand(cur.remediation_command);
+    if (fullScript) {
       copyFixHtml = `
         <button class="btn pq-copy-fix-btn action-copy" data-copy="${fullScript.replace(/"/g, "&quot;")}" title="Copy recommended remediation PowerShell command">
           <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path></svg>
@@ -238,10 +250,7 @@ function renderPendingQueueView() {
     });
   }
 
-  // Album Context Bar: dynamic progress background and rich folder files dropdown
-  const albumBarHtml = renderAlbumContextBarHtml(cur, pendingRows);
-
-  stage.innerHTML = albumBarHtml + renderPendingStudioHtml(cur);
+  stage.innerHTML = albumBarHtml + studioHtml;
   attachCardEventListeners(stage, [cur]);
   attachAlbumDropdownEvents();
 

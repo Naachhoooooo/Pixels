@@ -26,7 +26,15 @@ if sys.stdout.encoding and sys.stdout.encoding.lower() != "utf-8":
 
 console = Console(force_terminal=True)
 
-app = typer.Typer(rich_markup_mode="rich", help="[bold cyan]Pixels Pipeline Orchestrator[/bold cyan]")
+app = typer.Typer(
+    rich_markup_mode="rich",
+    context_settings={"help_option_names": ["-h", "--help"]},
+    help=(
+        "[bold cyan]Project Pixels Pipeline Orchestrator[/bold cyan]\n\n"
+        "Executes metadata extraction, folder indexing, E1-E7 anomaly detection,\n"
+        "cryptographic verification, HTML Analyst Console generation, and risk heatmaps."
+    ),
+)
 
 
 def locate_newest_scan(output_dir: str, start_time: float) -> str:
@@ -126,6 +134,89 @@ def cleanup_old_reports(output_dir: str):
 
 
 
+def rotate_thumbnail_caches(script_dir: str):
+    """Clears thumbnail caches across anomaly and folderizer while preserving scan_manifest.json."""
+    project_root = Path(script_dir).parent
+    targets = [
+        (project_root / "cache" / "anomaly", (".jpg", ".jpeg", ".png", ".webp")),
+        (project_root / "cache" / "folderizer", (".jpg", ".jpeg", ".png", ".webp", ".mp4")),
+    ]
+    total_removed = 0
+    for cache_dir, exts in targets:
+        if not cache_dir.is_dir():
+            continue
+        for entry in os.scandir(cache_dir):
+            if entry.is_file() and entry.name.lower().endswith(exts):
+                try:
+                    os.unlink(entry.path)
+                    total_removed += 1
+                except OSError:
+                    pass
+    console.print(f"  [bold cyan]↻[/] Rotated thumbnail caches: cleared [yellow]{total_removed}[/] cached file(s) (scan_manifest.json preserved)")
+
+
+def repair_folderizer_cache_hygiene(script_dir: str):
+    """Removes 0-byte, temp, or corrupt cached media in cache/folderizer without wiping healthy entries."""
+    folderizer_cache = Path(script_dir).parent / "cache" / "folderizer"
+    if not folderizer_cache.is_dir():
+        return
+    try:
+        from PIL import Image
+    except ImportError:
+        Image = None
+
+    cleaned = 0
+    for entry in os.scandir(folderizer_cache):
+        if not entry.is_file():
+            continue
+        lname = entry.name.lower()
+        remove = False
+        try:
+            if ".tmp." in lname or entry.stat().st_size == 0:
+                remove = True
+            elif Image is not None and lname.endswith((".jpg", ".jpeg", ".png", ".webp")):
+                try:
+                    with Image.open(entry.path) as im:
+                        im.load()
+                except Exception:
+                    remove = True
+            if remove:
+                os.unlink(entry.path)
+                cleaned += 1
+        except OSError:
+            pass
+    if cleaned:
+        console.print(f"  [bold cyan]🛠[/] Cleaned [yellow]{cleaned}[/] broken/temp cache file(s) in [dim]cache/folderizer[/]")
+
+
+def _run_stage(cmd: list[str]) -> None:
+    """Runs a pipeline stage subprocess with fast Ctrl+C termination support."""
+    proc = subprocess.Popen(cmd, shell=False)
+    try:
+        while True:
+            try:
+                ret = proc.wait(timeout=0.25)
+                if ret != 0:
+                    if ret == 130:
+                        raise KeyboardInterrupt
+                    raise subprocess.CalledProcessError(ret, cmd)
+                return
+            except subprocess.TimeoutExpired:
+                continue
+    except KeyboardInterrupt:
+        if proc.poll() is None:
+            try:
+                proc.terminate()
+                proc.wait(timeout=1.5)
+            except Exception:
+                try:
+                    proc.kill()
+                    proc.wait(timeout=1.0)
+                except Exception:
+                    pass
+        raise
+
+
 def run_pipeline(args):
     start_time = time.time()
     timestamp_str = time.strftime("%d %b %Y %H%M%S", time.localtime(start_time))
@@ -139,6 +230,11 @@ def run_pipeline(args):
     console.print(f"[bold cyan]PROJECT PIXELS[/] [dim]│[/] [bold white]Forensic Memory & Anomaly Pipeline[/] [dim]v4.0[/]")
     console.print(f"[dim]Library Target :[/] [green]{args.scan_dir}[/]")
     console.print(f"[dim]Reports Output :[/] [cyan]{args.output_dir}[/]")
+
+    if getattr(args, "rotate_cache", False):
+        rotate_thumbnail_caches(script_dir)
+    elif getattr(args, "thumbnail_repair", False):
+        repair_folderizer_cache_hygiene(script_dir)
 
     # Auto-import triage state and manifest from Downloads
     update_triage_state(script_dir)
@@ -166,12 +262,15 @@ def run_pipeline(args):
     ]
     if args.workers is not None:
         scan_cmd.extend(["--workers", str(args.workers)])
+    if getattr(args, "fresh_metadata", False):
+        scan_cmd.append("--fresh-metadata")
+        console.print("  [dim]Fresh metadata mode enabled: bypassing scan cache for full library[/]")
     if args.verbose:
         scan_cmd.append("-v")
     else:
         scan_cmd.append("-q")
 
-    subprocess.run(scan_cmd, shell=False, check=True)
+    _run_stage(scan_cmd)
 
     try:
         scan_file = locate_newest_scan(args.output_dir, start_time)
@@ -192,7 +291,7 @@ def run_pipeline(args):
     if args.verbose:
         detect_cmd.append("-v")
 
-    subprocess.run(detect_cmd, shell=False, check=True)
+    _run_stage(detect_cmd)
 
     # ── Step 3: HTML Analyst Console & Risk Heatmap ─────────────────
     t_stage = time.time()
@@ -203,11 +302,16 @@ def run_pipeline(args):
         "-i", args.anomaly_report,
         "-o", html_out,
         "--state-file", state_file,
+        "--scan-file", str(scan_file),
     ]
-    if not args.verbose:
+    if getattr(args, "rotate_cache", False):
+        gen_cmd.append("--rotate-cache")
+    if getattr(args, "thumbnail_repair", False):
+        gen_cmd.append("--thumbnail-repair")
+    if not args.verbose and not getattr(args, "thumbnail_repair", False):
         gen_cmd.append("-q")
 
-    subprocess.run(gen_cmd, shell=False, check=True)
+    _run_stage(gen_cmd)
     console.print(f"  [bold green]✔ [/] Anomalies report dashboard generated in [dim]{time.time() - t_stage:.1f}s[/]: [cyan]{Path(html_out).name}[/]")
 
     t_heatmap = time.time()
@@ -221,7 +325,7 @@ def run_pipeline(args):
     if not args.verbose:
         heatmap_cmd.append("-q")
 
-    subprocess.run(heatmap_cmd, check=True)
+    _run_stage(heatmap_cmd)
     console.print(f"  [bold green]✔ [/] Library risk density heatmap generated in [dim]{time.time() - t_heatmap:.1f}s[/]: [cyan]{Path(heatmap_html_out).name}[/]")
 
     # ── Step 4: Folder Catalog Indexing & Verification ─────────────
@@ -234,7 +338,7 @@ def run_pipeline(args):
         "--root-dir", args.scan_dir,
         "--timestamp", timestamp_str,
     ]
-    subprocess.run(index_cmd, shell=False, check=True)
+    _run_stage(index_cmd)
 
     verification_html_out = os.path.join(args.output_dir, f"folder verification {timestamp_str}.html")
     ver_cmd = [
@@ -246,22 +350,34 @@ def run_pipeline(args):
     if not args.verbose:
         ver_cmd.append("-q")
 
-    subprocess.run(ver_cmd, shell=False, check=True)
+    _run_stage(ver_cmd)
 
     # ── Pipeline Finalization ───────────────────────────────────────
     total_elapsed = time.time() - start_time
     console.print(f"\n[bold green]✔ [/] All pipeline operations finalized successfully in {total_elapsed:.1f}s.\n")
 
 
-@app.command()
+@app.command(
+    epilog=(
+        "[bold cyan]Examples:[/bold cyan]\n\n"
+        "  • [bold]python run.py[/bold] — Run full pipeline with cached metadata & thumbnails\n\n"
+        "  • [bold]python run.py --rotate-cache[/bold] — Regenerate all thumbnails (fresh random video frames)\n\n"
+        "  • [bold]python run.py --thumbnail-repair[/bold] — Verify required thumbnails, create missing ones, and repair corrupt/undersized entries\n\n"
+        "  • [bold]python run.py --fresh-metadata[/bold] — Re-extract EXIF/QuickTime metadata for every file\n\n"
+        "  • [bold]python run.py --workers 8 -v[/bold] — Use 8 ExifTool workers with debug logging"
+    )
+)
 def run(
-    scan_dir: Annotated[str, typer.Option("--scan-dir", metavar="DIR", help="Root directory containing media to scan")] = r"D:\RClone - Active",
-    output_dir: Annotated[str, typer.Option("--output-dir", metavar="DIR", help="Directory to save scan results and reports")] = str(Path(__file__).parent.parent / "reports"),
-    anomaly_report: Annotated[Optional[str], typer.Option("--anomaly-report", metavar="FILE", help="Output path for the CSV anomaly report")] = None,
-    gap_hours: Annotated[float, typer.Option("--gap-hours", metavar="HOURS", help="Hour gap threshold for sequence break detection")] = 4.0,
-    exiftool: Annotated[str, typer.Option("--exiftool", metavar="PATH", help="ExifTool executable name or full path")] = "exiftool",
-    workers: Annotated[Optional[int], typer.Option("--workers", metavar="N", help="Number of concurrent ExifTool processes [dim](default: auto)[/dim]")] = None,
-    verbose: Annotated[bool, typer.Option("--verbose", "-v", help="Enable debug-level logging across all scripts")] = False,
+    scan_dir: Annotated[str, typer.Option("--scan-dir", metavar="DIR", rich_help_panel="Target & Paths", help="Root directory containing media to scan")] = r"D:\RClone - Active",
+    output_dir: Annotated[str, typer.Option("--output-dir", metavar="DIR", rich_help_panel="Target & Paths", help="Directory to save scan results and reports")] = str(Path(__file__).parent.parent / "reports"),
+    anomaly_report: Annotated[Optional[str], typer.Option("--anomaly-report", metavar="FILE", rich_help_panel="Target & Paths", help="Custom output path for the CSV anomaly report")] = None,
+    rotate_cache: Annotated[bool, typer.Option("--rotate-cache", rich_help_panel="Cache & Freshness", help="Clear thumbnail caches and regenerate fresh thumbnails (new random video frames)")] = False,
+    thumbnail_repair: Annotated[bool, typer.Option("--thumbnail-repair", rich_help_panel="Cache & Freshness", help="Verify all required media thumbnails, create missing ones, repair corrupt entries, and adapt legacy sizes")] = False,
+    fresh_metadata: Annotated[bool, typer.Option("--fresh-metadata", rich_help_panel="Cache & Freshness", help="Bypass scan cache and re-extract metadata for the full library")] = False,
+    gap_hours: Annotated[float, typer.Option("--gap-hours", metavar="HOURS", rich_help_panel="Analysis & Performance", help="Hour gap threshold for E6 sequence break detection")] = 4.0,
+    exiftool: Annotated[str, typer.Option("--exiftool", metavar="PATH", rich_help_panel="Analysis & Performance", help="ExifTool executable name or full path")] = "exiftool",
+    workers: Annotated[Optional[int], typer.Option("--workers", metavar="N", rich_help_panel="Analysis & Performance", help="Concurrent ExifTool processes [dim](default: auto)[/dim]")] = None,
+    verbose: Annotated[bool, typer.Option("--verbose", "-v", rich_help_panel="Diagnostics", help="Enable debug-level logging across all scripts")] = False,
 ):
     """
     [bold cyan]Pixels Pipeline Orchestrator[/bold cyan]
@@ -277,9 +393,20 @@ def run(
     args.gap_hours = gap_hours
     args.exiftool = exiftool
     args.workers = workers
+    args.rotate_cache = rotate_cache
+    args.thumbnail_repair = thumbnail_repair
+    args.fresh_metadata = fresh_metadata
     args.verbose = verbose
-    run_pipeline(args)
+    try:
+        run_pipeline(args)
+    except KeyboardInterrupt:
+        console.print("\n[bold yellow]✖ Pipeline interrupted by user (Ctrl+C).[/]")
+        raise typer.Exit(code=130)
 
 
 if __name__ == "__main__":
-    app()
+    try:
+        app()
+    except KeyboardInterrupt:
+        console.print("\n[bold yellow]✖ Pipeline interrupted by user (Ctrl+C).[/]")
+        sys.exit(130)

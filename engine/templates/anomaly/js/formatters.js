@@ -398,3 +398,155 @@ function formatEvidence(text) {
       )
   );
 }
+
+function highlightPowerShellCmd(cmd) {
+  let h = String(cmd || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+  h = h.replace(
+    /\b(exiftool|Move-Item|New-Item|Rename-Item|Remove-Item|Get-FileHash)\b/gi,
+    '<span class="syn-cmd">$1</span>',
+  );
+  h = h.replace(/(\s-[\w]+)/g, '<span class="syn-arg">$1</span>');
+  h = h.replace(/(&quot;.*?&quot;)/g, '<span class="syn-str">$1</span>');
+  return h;
+}
+
+function parseRemediationCommand(rawCmd) {
+  if (!rawCmd) return { mode: "none", commands: [] };
+  const parts = String(rawCmd)
+    .split("|||")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (parts.length === 0) return { mode: "none", commands: [] };
+
+  const hasOptionLabels = parts.length > 1 && parts.some((p) => /^\[.*?\]/.test(p));
+  if (hasOptionLabels) {
+    return {
+      mode: "options",
+      commands: parts.map((p, idx) => {
+        const m = p.match(/^\[(.*?)\]\s*(.*)/);
+        return {
+          label: m ? m[1] : `Option ${String.fromCharCode(65 + idx)}`,
+          cmd: m ? m[2] : p,
+        };
+      }),
+    };
+  }
+
+  const singleMatch = parts[0].match(/^\[(.*?)\]\s*(.*)/);
+  if (parts.length === 1) {
+    return {
+      mode: "single",
+      commands: [
+        {
+          label: singleMatch ? singleMatch[1] : "",
+          cmd: singleMatch ? singleMatch[2] : parts[0],
+        },
+      ],
+    };
+  }
+
+  // Sequential batch commands (e.g. E7 New-Item + Move-Item...)
+  return {
+    mode: "batch",
+    commands: parts.map((p) => {
+      const m = p.match(/^\[(.*?)\]\s*(.*)/);
+      return { label: m ? m[1] : "", cmd: m ? m[2] : p };
+    }),
+  };
+}
+
+function getQuickFixCommand(rawCmd) {
+  const parsed = parseRemediationCommand(rawCmd);
+  if (parsed.mode === "none") return "";
+  if (parsed.mode === "options") {
+    // Copy recommended Option A only rather than combining mutually exclusive options
+    return parsed.commands[0] ? parsed.commands[0].cmd : "";
+  }
+  return parsed.commands.map((c) => c.cmd).join(" ; ");
+}
+
+function renderRemediationConsoleHtml(r, cleanCardId, fallbackHtml = "") {
+  const parsed = parseRemediationCommand(r.remediation_command);
+  if (parsed.mode === "none") {
+    return fallbackHtml;
+  }
+
+  if (parsed.mode === "options") {
+    const switcherBar = `
+      <div class="rem-switcher-bar">
+        ${parsed.commands
+          .map((item, i) => {
+            const isRec = i === 0;
+            return `
+            <button class="rem-tab-btn ${i === 0 ? "active" : ""}" data-target-pane="pane-${cleanCardId}-${i}" data-card-id="${cleanCardId}">
+              ${isRec ? '<span class="rem-tab-badge rec">Recommended</span>' : ""}
+              <span class="rem-tab-title">${item.label}</span>
+            </button>
+          `;
+          })
+          .join("")}
+      </div>
+    `;
+    const panesHtml = parsed.commands
+      .map((item, i) => {
+        const safeCmd = item.cmd.replace(/"/g, "&quot;");
+        return `
+          <div class="remediation-pane" id="pane-${cleanCardId}-${i}" style="${i > 0 ? "display:none;" : ""}">
+            <div class="terminal-window">
+              <button class="copy-btn" data-cmd="${safeCmd}" title="Copy command to clipboard">Copy</button>
+              <div class="terminal-body"><span class="syn-prompt">$</span> ${highlightPowerShellCmd(item.cmd)}</div>
+            </div>
+          </div>
+        `;
+      })
+      .join("");
+
+    return `
+      <div class="remediation-group">
+        ${switcherBar}
+        <div class="remediation-panes" id="panes-${cleanCardId}">
+          ${panesHtml}
+        </div>
+      </div>
+    `;
+  }
+
+  if (parsed.mode === "batch") {
+    const allCmds = parsed.commands.map((c) => c.cmd);
+    const copyScript = allCmds.join(" ; ").replace(/"/g, "&quot;");
+    const displayLines = allCmds
+      .map((c) => `<span class="syn-prompt">$</span> ${highlightPowerShellCmd(c)}`)
+      .join("\n");
+    return `
+      <div class="remediation-group">
+        <div class="remediation-pane">
+          <div class="remediation-label batch-script-label">Batch Consolidation Script · ${allCmds.length} commands</div>
+          <div class="terminal-window">
+            <button class="copy-btn" data-cmd="${copyScript}" title="Copy all ${allCmds.length} commands as a PowerShell chain">Copy All</button>
+            <div class="terminal-body terminal-batch-body">${displayLines}</div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  const single = parsed.commands[0];
+  const safeCmd = single.cmd.replace(/"/g, "&quot;");
+  const labelHtml = single.label
+    ? `<div class="remediation-label">${single.label}</div>`
+    : "";
+  return `
+    <div class="remediation-group">
+      <div class="remediation-pane" id="pane-${cleanCardId}-0">
+        ${labelHtml}
+        <div class="terminal-window">
+          <button class="copy-btn" data-cmd="${safeCmd}" title="Copy command to clipboard">Copy</button>
+          <div class="terminal-body"><span class="syn-prompt">$</span> ${highlightPowerShellCmd(single.cmd)}</div>
+        </div>
+      </div>
+    </div>
+  `;
+}

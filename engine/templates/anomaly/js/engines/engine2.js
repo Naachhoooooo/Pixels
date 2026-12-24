@@ -92,9 +92,12 @@ window.renderE2CardContext = function(r, cleanCardId) {
               <div class="burst-verdict-desc">
                 <strong>${count} consecutive frames</strong> share the exact second (<strong>${formatPrettyTime(timeStr) || "identical"}</strong>) with contiguous sequence indices. This is genuine multi-frame camera burst behavior, not a duplicate export or clock corruption.
               </div>
-              <div class="burst-verdict-actions">
+              <div class="burst-verdict-actions" style="display: flex; gap: 8px; flex-wrap: wrap;">
                 <button class="btn fc-btn success action-reviewed" data-id="${r.id}" style="font-size: 11.5px; padding: 5px 12px; font-weight: 600;">
                   ✓ Confirm Normal Burst (Mark Reviewed)
+                </button>
+                <button class="btn fc-btn warn action-fp" data-id="${r.id}" style="font-size: 11.5px; padding: 5px 12px; font-weight: 600;">
+                  Mark False-Positive
                 </button>
               </div>
             </div>

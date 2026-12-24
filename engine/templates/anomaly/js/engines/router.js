@@ -99,7 +99,7 @@ function generateCardHtml(r) {
     hideDuplicateEvidenceBox = res.hideDuplicateEvidenceBox || false;
     e2BurstVerdictHtml = res.e2BurstVerdictHtml || "";
   } else if (r.engine_id === "E3 Geolocation" && typeof window.renderE3CardContext === "function") {
-    const res = window.renderE3CardContext(r);
+    const res = window.renderE3CardContext(r, cleanCardId);
     contextWidgetHtml = res.contextWidgetHtml || "";
     hideDuplicateEvidenceBox = res.hideDuplicateEvidenceBox || false;
   } else if (r.engine_id === "E4 Folder Structure" && typeof window.renderE4CardContext === "function") {
@@ -200,81 +200,12 @@ function generateCardHtml(r) {
     `;
   }
 
-  // Remediation Section with Option Switcher Tabs
-  let remHtml = "";
-  if (r.remediation_command) {
-    const cmds = r.remediation_command.split("|||");
-    let switcherBar = "";
-    if (cmds.length > 1) {
-      switcherBar = `
-        <div class="rem-switcher-bar">
-          ${cmds
-            .map((cmdStr, i) => {
-              const m = cmdStr.trim().match(/^\[(.*?)\]/);
-              const lbl = m ? m[1] : `Option ${String.fromCharCode(65 + i)}`;
-              const isRec = i === 0;
-              return `
-              <button class="rem-tab-btn ${i === 0 ? "active" : ""}" data-target-pane="pane-${cleanCardId}-${i}" data-card-id="${cleanCardId}">
-                ${isRec ? '<span class="rem-tab-badge rec">Recommended</span>' : ""}
-                <span class="rem-tab-title">${lbl}</span>
-              </button>
-            `;
-            })
-            .join("")}
-        </div>
-      `;
-    }
-
-    const panesHtml = cmds
-      .map((cmdStr, i) => {
-        let label = "";
-        let cmd = cmdStr.trim();
-        const match = cmd.match(/^\[(.*?)\]\s*(.*)/);
-        if (match) {
-          label = `<div class="remediation-label">${match[1]}</div>`;
-          cmd = match[2];
-        }
-
-        let h = cmd
-          .replace(/&/g, "&amp;")
-          .replace(/</g, "&lt;")
-          .replace(/>/g, "&gt;");
-        h = h.replace(
-          /^(exiftool|Move-Item|New-Item|Rename-Item|Remove-Item)(\s+)/i,
-          '<span class="syn-cmd">$1</span>$2',
-        );
-        h = h.replace(/(\s-[\w]+)/g, '<span class="syn-arg">$1</span>');
-        h = h.replace(/(&quot;.*?&quot;)/g, '<span class="syn-str">$1</span>');
-        return `
-        <div class="remediation-pane" id="pane-${cleanCardId}-${i}" style="${i > 0 && cmds.length > 1 ? "display:none;" : ""}">
-          ${cmds.length === 1 ? label : ""}
-          <div class="terminal-window">
-            <button class="copy-btn" data-cmd="${cmd.replace(/"/g, "&quot;")}">Copy</button>
-            <div class="terminal-body"><span class="syn-prompt">$</span> ${h}</div>
-          </div>
-        </div>
-      `;
-      })
-      .join("");
-
-    remHtml = `
-      <div class="remediation-group">
-        ${switcherBar}
-        <div class="remediation-panes" id="panes-${cleanCardId}">
-          ${panesHtml}
-        </div>
-      </div>
-    `;
-  }
+  // Remediation Section (shared Option Tabs / Batch Consolidation / Single Script)
+  const remHtml = renderRemediationConsoleHtml(r, cleanCardId, "");
 
   let quickFixBtn = "";
-  if (r.remediation_command) {
-    const rawCmds = r.remediation_command.split("|||");
-    const cleanCmds = rawCmds.map((c) => {
-      const match = c.trim().match(/^\[(.*?)\]\s*(.*)/);
-      return match ? match[2] : c.trim();
-    });
-    const fullScript = cleanCmds.join(" ; ");
+  const fullScript = getQuickFixCommand(r.remediation_command);
+  if (fullScript) {
     quickFixBtn = `<button class="btn fc-btn info action-copy" data-copy="${fullScript.replace(/"/g, "&quot;")}"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="margin-right: 4px;"><path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path></svg> Copy Fix</button>`;
   }
 

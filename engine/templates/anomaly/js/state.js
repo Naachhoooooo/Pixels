@@ -34,6 +34,7 @@ let GLOBAL_STATE = {}; // Rich state for triage_state.json
 
 let engineState = {};
 let currentView = "home";
+let historyPeriod = "all"; // '7d' | '30d' | '90d' | 'all'
 let charts = {};
 
 async function init() {
@@ -72,6 +73,8 @@ async function init() {
   });
   setupSidebar();
   setupThemeToggle();
+  setupHistoryPeriodSelector();
+  setupFavicon();
   setupHelpPopover();
   setupExportBtn();
   const sidebarToggle = document.getElementById("sidebar-toggle");

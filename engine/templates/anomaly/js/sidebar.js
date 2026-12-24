@@ -58,7 +58,7 @@ function setupSidebar() {
   const totalPendingAll = ALL_ROWS.filter((r) => !STATUS[r.id]).length;
   html += `<div class="nav-item ${currentView === "pending-queue" ? "active" : ""}" data-target="pending-queue" style="margin-bottom: 6px; background: rgba(59, 130, 246, 0.08); border: 1px solid rgba(59, 130, 246, 0.25);">
     <svg class="nav-icon" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path></svg>
-    <span class="nav-label" style="font-weight: 600; color: var(--text-hi);">Pending Tasks</span>
+    <span class="nav-label" style="font-weight: 600; color: var(--text-hi);">Pending</span>
     <span class="nav-badge" style="background: var(--sev-high); color: #fff; font-weight: 700;">${totalPendingAll}</span>
   </div>`;
 

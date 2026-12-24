@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "snapshots": [
+    {
+      "timestamp": "2026-12-24T13:14:25+05:30",
+      "total_flagged": 1326,
+      "pending": 1276,
+      "reviewed_total": 50,
+      "triage_pct": 3.8,
+      "high": 16,
+      "medium": 1099,
+      "low": 161,
+      "organize_total": 1608,
+      "missing_date": 3777,
+      "missing_gps": 18063,
+      "total_files": 35771,
+      "total_bytes": 287820284774,
+      "verified_files_pct": 0.0,
+      "verified_folders_pct": 0.0
+    },
+    {
+      "timestamp": "2026-12-24T15:24:35+05:30",
+      "total_flagged": 1325,
+      "pending": 1275,
+      "reviewed_total": 50,
+      "triage_pct": 3.8,
+      "high": 16,
+      "medium": 1099,
+      "low": 160,
+      "organize_total": 1569,
+      "missing_date": 3768,
+      "missing_gps": 18049,
+      "total_files": 35771,
+      "total_bytes": 287820288562,
+      "verified_files_pct": 0.0,
+      "verified_folders_pct": 0.0
+    }
+  ]
+}

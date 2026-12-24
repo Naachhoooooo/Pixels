@@ -75,6 +75,7 @@ All procedural runbooks live in **`d:\Projects\Pixels\skills\`** and are auto-di
 | **`pixels-metadata-repair`** | [`skills/pixels-metadata-repair/SKILL.md`](skills/pixels-metadata-repair/SKILL.md) | Fixing `no_date` / `no_gps` files, QuickTime UTC shifts, `Exify`, `Metadata Sync`, `motion_binder.py` Live Photos, and `fix_collision.py` suffix duplicates. |
 | **`pixels-library-organizer`** | [`skills/pixels-library-organizer/SKILL.md`](skills/pixels-library-organizer/SKILL.md) | Resolving E7 scattered dates and E6 catch-all folders using `Folderizer`, `folders index/tree`, and safe batch consolidation. |
 | **`pixels-sync-and-verify`** | [`skills/pixels-sync-and-verify/SKILL.md`](skills/pixels-sync-and-verify/SKILL.md) | Running `ios syncer`, `replicator` local/cloud sync, `gdrive_ownership_inspector.py`, and cryptographic `folder_verification.py` (`manifest.json`). |
+| **`pixels-recovery-and-versions`** | [`skills/pixels-recovery-and-versions/SKILL.md`](skills/pixels-recovery-and-versions/SKILL.md) | Navigating `GDrive_Naachhoooooo:` versions/checkpoints (`Live Version`, `Checkpoint N`, `Base Version`) and pulling deleted files to `Downloads` for verification. |
 
 ---
 

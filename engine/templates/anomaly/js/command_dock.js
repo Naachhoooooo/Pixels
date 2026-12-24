@@ -32,15 +32,6 @@ function updateControlsBar(totalPending) {
     select.innerHTML = opts;
     select.value = pendingEngineFilter;
   }
-
-  // Jump Input
-  const jumpTotal = document.getElementById("pq-jump-total-text");
-  const jumpInput = document.getElementById("pq-jump-input");
-  if (jumpTotal) jumpTotal.textContent = `/ ${totalPending}`;
-  if (jumpInput) {
-    jumpInput.max = totalPending;
-    jumpInput.value = totalPending > 0 ? pendingQueueIndex + 1 : "";
-  }
 }
 
 function setupPendingQueueControls() {
@@ -51,7 +42,6 @@ function setupPendingQueueControls() {
   const guideBtn = document.getElementById("pq-sort-guide-btn");
   const sevBtn = document.getElementById("pq-sort-sev-btn");
   const engineSelect = document.getElementById("pq-engine-filter-select");
-  const jumpInput = document.getElementById("pq-jump-input");
 
   if (prevBtn) {
     prevBtn.addEventListener("click", () => {
@@ -141,26 +131,6 @@ function setupPendingQueueControls() {
       pendingEngineFilter = e.target.value;
       pendingQueueIndex = 0;
       renderPendingQueueView();
-    });
-  }
-
-  if (jumpInput) {
-    const handleJump = () => {
-      const pendingRows = getPendingRows();
-      const val = parseInt(jumpInput.value, 10);
-      if (!isNaN(val) && val >= 1 && val <= pendingRows.length) {
-        pendingQueueIndex = val - 1;
-        renderPendingQueueView();
-      } else {
-        jumpInput.value = pendingQueueIndex + 1;
-      }
-    };
-
-    jumpInput.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        handleJump();
-      }
     });
   }
 

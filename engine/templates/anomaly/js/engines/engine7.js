@@ -8,7 +8,7 @@ window.renderE7CardContext = function(r, cleanCardId) {
   
       // Parse description: "Files from 22 Dec 2019 are scattered across 2 folders. Recommend moving files to Ameerathatha Weddings"
       const descMatch = (r.description || "").match(
-        /Files from (.*?) are scattered across (\d+) folders(?:\.\s+Recommend (?:moving files to|creating new folder) (.*?)(?: and consolidating)?)?/i,
+        /Files from (.*?) are scattered across (\d+) folders(?:\.\s+Recommend (?:moving files to|creating new folder) ([^\r\n]+?)(?:\s+and consolidating)?)?$/i,
       );
       const dateStr = descMatch ? descMatch[1] : "";
       const folderCount = descMatch ? descMatch[2] : "";
@@ -27,6 +27,20 @@ window.renderE7CardContext = function(r, cleanCardId) {
           : []),
       ].filter(Boolean);
       const allThumbs = [r.thumbnail_path || "", ...(r.related_thumbnails || [])];
+
+      const folderGroups = {};
+      allPaths.forEach((fp) => {
+        const fl = fp.split(/[\\/]/).slice(-2, -1)[0] || "Unknown";
+        folderGroups[fl] = (folderGroups[fl] || 0) + 1;
+      });
+      const sourceChipsHtml = Object.entries(folderGroups)
+        .sort((a, b) => b[1] - a[1])
+        .map(([fl, cnt]) => {
+          const isTarget = fl.toLowerCase() === targetFolder.toLowerCase();
+          return `<span class="gap-detail-chip ${isTarget ? "is-target" : ""}"><strong>${cnt}</strong><span>${fl}${isTarget ? " (Target)" : ""}</span></span>`;
+        })
+        .join("");
+
       const filenames = allPaths.map((p) => p.split(/[\\/]/).pop());
       const framePillsHtml = filenames
         .map((fn, idx) => {
@@ -94,6 +108,7 @@ window.renderE7CardContext = function(r, cleanCardId) {
             </span>
             <span class="burst-seq-badge scattered-seq-badge">✓ Previewing ${allPaths.length} Samples</span>
           </div>
+          <div class="gap-chips-row">${sourceChipsHtml}</div>
           <div class="burst-frames-row">
             ${framePillsHtml}
           </div>

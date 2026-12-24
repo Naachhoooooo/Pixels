@@ -653,17 +653,22 @@ def run_scan(args: argparse.Namespace):
     cache = ScanCache()
     cache.load()
 
-    # Split discovered files: cache hits bypass ExifTool entirely.
-    # The dict is captured here so the replay loop always has a concrete
-    # dict[str, Any] — never the dict | None union that cache.get() returns.
+    # Split discovered files: cache hits bypass ExifTool entirely unless --fresh-metadata is set.
     cached_items:   list[tuple[Path, dict]] = []
     uncached_files: list[Path] = []
-    for f in all_files:
-        hit = cache.get(f)
-        if hit is not None:
-            cached_items.append((f, hit))
-        else:
-            uncached_files.append(f)
+    if getattr(args, "fresh_metadata", False):
+        uncached_files = list(all_files)
+        log.info(
+            "  Fresh metadata mode: bypassing scan cache and extracting all %s files",
+            f"{len(uncached_files):,}",
+        )
+    else:
+        for f in all_files:
+            hit = cache.get(f)
+            if hit is not None:
+                cached_items.append((f, hit))
+            else:
+                uncached_files.append(f)
 
     if cached_items:
         log.info(
@@ -785,6 +790,7 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--batch-size", type=int, default=500, help="Files per ExifTool batch")
     p.add_argument("--batch-timeout", type=int, default=120, help="Per-batch read timeout in seconds")
     p.add_argument("--workers", type=int, default=min(8, (os.cpu_count() or 1)), help="Number of concurrent ExifTool processes")
+    p.add_argument("--fresh-metadata", action="store_true", help="Ignore scan cache and re-extract metadata for the full library")
     p.add_argument("-v", "--verbose", action="store_true", help="Enable debug-level logging")
     p.add_argument("-q", "--quiet", action="store_true", help="Suppress informational messages")
     return p.parse_args()

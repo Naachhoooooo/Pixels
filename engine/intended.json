@@ -436,10 +436,11 @@
     },
     "Personal/VVIET 2022 - 2025/Theatre 27 May 2025": {
       "type": "single_event",
-      "start": "2025-05-27 21:30:00",
+      "start": "2025-05-27 20:40:00",
       "end": "2025-05-27 23:30:00",
       "allow_bursts": true,
-      "reason": "Late-night movie gathering at theatre in Central Mysuru on 27 May 2025 (22:14-22:31 PM across iPhone 14, iPhone 13, and Galaxy S23)"
+      "file_count": 36,
+      "reason": "Chaya Kada dinner and late-night movie gathering at theatre in Central Mysuru on 27 May 2025 (20:48-22:31 PM across iPhone 14, iPhone 13, and Galaxy S23)."
     },
     "Personal/VVIET 2022 - 2025/Iftaar Night 20 April 2023": {
       "type": "overnight_event",
@@ -460,8 +461,8 @@
       "start": "2023-10-07 17:00:00",
       "end": "2023-10-08 01:00:00",
       "allow_bursts": true,
-      "file_count": 54,
-      "reason": "Evening photoshoot at Chamundi Hill on 7 October 2023. Consolidated with 8 companion files and stripped 5 redundant JPEG re-exports (keeping master HEICs with full EXIF and GPS)."
+      "file_count": 61,
+      "reason": "Evening photoshoot at Chamundi Hill on 7 October 2023 (61 files consolidated with Pixel night views, Snapchat climbs, and Hangouts companions)."
     },
     "Personal/VVIET 2022 - 2025/Chamundi 23 August 2024": {
       "type": "single_event",
@@ -517,6 +518,60 @@
       "end": "2024-07-06 12:00:00",
       "allow_bursts": true,
       "reason": "Multi-day road trip departing Mysuru via Bandipur/Wayanad on 3 July morning through Munnar stay and return morning 6 July (consolidated with 14 Snapchat files)."
+    },
+    "Personal/VVIET 2022 - 2025/Gravity 2023": {
+      "type": "single_event",
+      "start": "2023-06-09 19:00:00",
+      "end": "2023-06-10 01:00:00",
+      "allow_bursts": true,
+      "file_count": 8,
+      "reason": "VVIET Gravity college fest night on 9 June 2023 (19:36-23:49 IST), including 2 Snapseed edits of IMG_9721."
+    },
+    "Personal/VVIET 2022 - 2025/Gravity 2024": {
+      "type": "single_event",
+      "start": "2024-06-15 19:00:00",
+      "end": "2024-06-15 23:59:59",
+      "allow_bursts": true,
+      "file_count": 16,
+      "reason": "VVIET Gravity college fest night (NAUMAN stage) on 15 June 2024 (19:54-20:26 IST)."
+    },
+    "Personal/VVIET 2022 - 2025/Gravity 2025": {
+      "type": "single_event",
+      "start": "2025-05-23 20:00:00",
+      "end": "2025-05-23 23:59:59",
+      "allow_bursts": true,
+      "file_count": 17,
+      "reason": "VVIET Gravity college fest night on 23 May 2025 (20:47-20:56 IST)."
+    },
+    "Personal/VVIET 2022 - 2025/Dasara 2022": {
+      "type": "single_event",
+      "start": "2022-10-05 21:00:00",
+      "end": "2022-10-05 23:59:59",
+      "allow_bursts": true,
+      "file_count": 14,
+      "reason": "Mysuru Dasara 2022 illumination and exhibition outing on 5 Oct 2022 (21:36-22:51 IST)."
+    },
+    "Personal/VVIET 2022 - 2025/Dasara 2023": {
+      "type": "single_event",
+      "start": "2023-10-26 20:00:00",
+      "end": "2023-10-26 23:59:59",
+      "file_count": 1,
+      "reason": "Mysuru Dasara 2023 exhibition Ferris wheel clip on 26 Oct 2023 (22:08 IST)."
+    },
+    "Personal/VVIET 2022 - 2025/Dasara 2024": {
+      "type": "multi_day_event",
+      "start": "2024-10-03 19:00:00",
+      "end": "2024-10-11 01:00:00",
+      "allow_bursts": true,
+      "file_count": 29,
+      "reason": "Mysuru Dasara 2024 street lighting & exhibition outings on 3 Oct 2024 (15 files) and 10 Oct 2024 (14 files)."
+    },
+    "Personal/VVIET 2022 - 2025/Yuva Dasara 6 Oct 2024": {
+      "type": "overnight_event",
+      "extend_to": "2024-10-07 05:00:00",
+      "allow_bursts": true,
+      "file_count": 25,
+      "reason": "Yuva Dasara concert on 6 Oct 2024 continuing past midnight into 7 Oct 2024 early morning finale fireworks."
     }
   }
 }

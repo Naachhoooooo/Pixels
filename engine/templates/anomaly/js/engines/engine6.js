@@ -29,9 +29,44 @@ window.renderE6CardContext = function(r, cleanCardId) {
         const totalFiles = match ? match[1] : count;
         const spanDays = match ? match[2] : "";
         const gapCount = match ? match[3] : "";
+        const rawGapsStr = match && match[4] ? match[4] : "";
         const spanYears = spanDays
           ? (parseInt(spanDays, 10) / 365.25).toFixed(1)
           : "";
+
+        // Parse gap chips: "17d gap (2020-10-14 to 2020-11-01)"
+        const parsedGaps = [];
+        const gapRegex = /(\d+d)\s+gap\s+\((\d{4}-\d{2}-\d{2})\s+to\s+(\d{4}-\d{2}-\d{2})\)/gi;
+        let gm;
+        while ((gm = gapRegex.exec(rawGapsStr)) !== null) {
+          parsedGaps.push({
+            dur: gm[1],
+            start: formatPrettyDate(gm[2]),
+            end: formatPrettyDate(gm[3]),
+          });
+        }
+        const gapsChipHtml = parsedGaps.length
+          ? `
+          <div class="gap-chips-row">
+            ${parsedGaps
+              .map(
+                (g) => `
+              <span class="gap-detail-chip">
+                <strong>${g.dur}</strong>
+                <span>${g.start} &rarr; ${g.end}</span>
+              </span>
+            `,
+              )
+              .join("")}
+            ${
+              gapCount && parseInt(gapCount, 10) > parsedGaps.length
+                ? `<span class="gap-detail-chip muted">+${parseInt(gapCount, 10) - parsedGaps.length} more gaps</span>`
+                : ""
+            }
+          </div>
+        `
+          : "";
+
         const filenames = allPaths.map((p) => p.split(/[\\/]/).pop());
         const framePillsHtml = filenames
           .map((fn, idx) => {
@@ -66,6 +101,7 @@ window.renderE6CardContext = function(r, cleanCardId) {
               </span>
               <span class="burst-seq-badge gap-seq-badge">⚡ ${gapCount || count} Major Timeline Gaps (&gt;14d)</span>
             </div>
+            ${gapsChipHtml}
             <div class="burst-frames-row">
               ${framePillsHtml}
             </div>
