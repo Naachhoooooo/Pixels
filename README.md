@@ -1,9 +1,9 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="logo/Pixels%20White%20Logo%20background%20removed.png" />
-  <source media="(prefers-color-scheme: light)" srcset="logo/Pixels%20Black%20Logo%20background%20removed.png" />
-  <img alt="Project Pixels" src="logo/Pixels%20Black%20Logo%20background%20removed.png" width="260" />
+  <source media="(prefers-color-scheme: dark)" srcset="logo/readme_logo_white.png" />
+  <source media="(prefers-color-scheme: light)" srcset="logo/readme_logo_black.png" />
+  <img alt="Project Pixels" src="logo/readme_logo_black.png" width="280" />
 </picture>
 
 ### Forensic Media Curation, Metadata Verification & Anomaly Detection Suite
@@ -13,11 +13,11 @@
 <p>
   <img src="https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python 3.10+" />
   <img src="https://img.shields.io/badge/Platform-Windows-0078D4?style=flat-square&logo=windows&logoColor=white" alt="Windows" />
-  <img src="https://img.shields.io/badge/Forensic%20Engines-E1%E2%80%93E7-6366F1?style=flat-square" alt="E1-E7 Engines" />
-  <img src="https://img.shields.io/badge/Metadata-ExifTool-0F172A?style=flat-square" alt="ExifTool" />
-  <img src="https://img.shields.io/badge/Thumbnails-FFmpeg-007808?style=flat-square&logo=ffmpeg&logoColor=white" alt="FFmpeg" />
+  <img src="https://img.shields.io/badge/Engines-E1%E2%80%93E7-6366F1?style=flat-square" alt="Engines E1-E7" />
+  <img src="https://img.shields.io/badge/ExifTool-CLI-0F172A?style=flat-square" alt="ExifTool" />
+  <img src="https://img.shields.io/badge/FFmpeg-Thumbs-007808?style=flat-square&logo=ffmpeg&logoColor=white" alt="FFmpeg" />
+  <img src="https://img.shields.io/badge/Pipeline-v4.0-3B82F6?style=flat-square" alt="Pipeline v4.0" />
   <img src="https://img.shields.io/badge/Workflow-Non--Destructive-10B981?style=flat-square" alt="Non-Destructive" />
-  <a href="https://github.com/Naachhoooooo/Pixels/commits/main"><img src="https://img.shields.io/github/last-commit/Naachhoooooo/Pixels?style=flat-square&color=3B82F6" alt="Last Commit" /></a>
 </p>
 
 <p>
