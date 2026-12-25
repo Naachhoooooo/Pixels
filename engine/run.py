@@ -340,7 +340,7 @@ def run_pipeline(args):
     # ── Step 4: HTML Analyst Console & Risk Heatmap ─────────────────
     t_stage = time.time()
     console.print("\n[bold cyan]● Step 4/4[/] [bold white]Anomalies Report HTML Dashboard[/]")
-    html_out = str(args.anomaly_report).rsplit('.', 1)[0] + ".html"
+    html_out = str(Path(args.anomaly_report).with_suffix(".html"))
     gen_cmd = [
         sys.executable, generator_path,
         "-i", args.anomaly_report,

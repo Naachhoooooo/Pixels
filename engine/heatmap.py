@@ -11,9 +11,9 @@ console = Console()
 def generate_heatmap(scan_csv, anomaly_csv, output_path, quiet: bool = False):
     if not quiet:
         console.print("  [dim]Generating Folder Risk Heatmap...[/dim]")
-    df = pd.read_csv(scan_csv, dtype=str)
+    df = pd.read_csv(scan_csv, dtype=str).fillna("")
     try:
-        out = pd.read_csv(anomaly_csv, dtype=str)
+        out = pd.read_csv(anomaly_csv, dtype=str).fillna("")
     except pd.errors.EmptyDataError:
         out = pd.DataFrame()
 
@@ -29,12 +29,15 @@ def generate_heatmap(scan_csv, anomaly_csv, output_path, quiet: bool = False):
             folder_stats = defaultdict(lambda: {"count": 0, "high": 0, "medium": 0, "lowInfo": 0})
             if len(sub_df) > 0:
                 for _, r in sub_df.iterrows():
-                    f = r["folder"]
+                    f = r.get("folder", "")
+                    if pd.isna(f) or not str(f).strip():
+                        continue
+                    f_str = str(f).strip()
                     sev = r.get("severity", "low")
-                    folder_stats[f]["count"] += 1
-                    if sev == "high": folder_stats[f]["high"] += 1
-                    elif sev == "medium": folder_stats[f]["medium"] += 1
-                    else: folder_stats[f]["lowInfo"] += 1
+                    folder_stats[f_str]["count"] += 1
+                    if sev == "high": folder_stats[f_str]["high"] += 1
+                    elif sev == "medium": folder_stats[f_str]["medium"] += 1
+                    else: folder_stats[f_str]["lowInfo"] += 1
 
             total_count = sum(s["count"] for s in folder_stats.values())
             total_high = sum(s["high"] for s in folder_stats.values())
@@ -222,7 +225,8 @@ def generate_heatmap(scan_csv, anomaly_csv, output_path, quiet: bool = False):
             common_vars = os.path.join(templates_dir, "common", "variables.css")
             common_glass = os.path.join(templates_dir, "common", "glassmorphism.css")
             if os.path.exists(common_vars) and os.path.exists(common_glass):
-                css_content = open(common_vars, 'r', encoding='utf-8').read() + '\n' + open(common_glass, 'r', encoding='utf-8').read()
+                with open(common_vars, 'r', encoding='utf-8') as f_vars, open(common_glass, 'r', encoding='utf-8') as f_glass:
+                    css_content = f_vars.read() + '\n' + f_glass.read()
             else:
                 legacy_css = os.path.join(templates_dir, "anomaly_style.css")
                 if os.path.exists(legacy_css):
@@ -248,7 +252,7 @@ def generate_heatmap(scan_csv, anomaly_csv, output_path, quiet: bool = False):
         else:
             dashboard_html = "<h2>Error: heatmap.html or style.css missing in templates folder.</h2>"
 
-        os.makedirs(os.path.dirname(output_path), exist_ok=True)
+        os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
         with open(output_path, "w", encoding="utf-8") as f:
             f.write(dashboard_html)
 
@@ -256,9 +260,11 @@ def generate_heatmap(scan_csv, anomaly_csv, output_path, quiet: bool = False):
             console.print(f"  [bold green]\\[SUCCESS][/] Interactive heatmap saved to [cyan]{output_path}[/cyan]")
 
     except ImportError:
-        console.print("  [yellow]Could not generate interactive heatmap. 'plotly' is not installed.[/yellow]")
+        console.print("  [red]Could not generate interactive heatmap. 'plotly' is not installed.[/red]")
+        raise
     except Exception as e:
         console.print(f"  [red]Failed to generate heatmap: {e}[/red]")
+        raise
 
 def parse_args():
     p = argparse.ArgumentParser()

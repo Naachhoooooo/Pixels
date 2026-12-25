@@ -87,14 +87,20 @@ function renderPendingView() {
 function renderFolderView(folderId) {
   const targetNode = findNodeByPath(treeRoot, folderId);
   if (!targetNode) return;
-  const s = targetNode.computedStats;
   treeContainer.innerHTML = "";
   const filterText = searchInput.value;
   const filterStatus = statusFilter.value;
 
-  // Instead of rendering the whole tree, render only the target node's children
-
-  renderTree(targetNode, treeContainer, filterText, filterStatus);
+  // If the selected node is a leaf (no child subdirectories), wrap it so it renders instead of staying blank
+  if (Object.keys(targetNode.childrenMap).length === 0) {
+    if (!window.expandedMainFolders) window.expandedMainFolders = new Set();
+    window.expandedMainFolders.add(targetNode.nodeData.path);
+    const leafWrapper = { childrenMap: { [targetNode.path]: targetNode } };
+    renderTree(leafWrapper, treeContainer, filterText, filterStatus);
+  } else {
+    // Render the target folder's children subdirectories
+    renderTree(targetNode, treeContainer, filterText, filterStatus);
+  }
   setTimeout(updateFocusableElements, 100);
 }
 

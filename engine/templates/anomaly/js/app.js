@@ -265,9 +265,9 @@ function renderEngineView(engine) {
   }
 
   rows.sort((a, b) => {
-    return (
-      SEVERITY_ORDER.indexOf(a.severity) - SEVERITY_ORDER.indexOf(b.severity)
-    );
+    const ia = SEVERITY_ORDER.indexOf((a.severity || "").toLowerCase());
+    const ib = SEVERITY_ORDER.indexOf((b.severity || "").toLowerCase());
+    return (ia >= 0 ? ia : 999) - (ib >= 0 ? ib : 999);
   });
   const total = rows.length;
   const totalPages = Math.ceil(total / PAGE_SIZE) || 1;
@@ -279,7 +279,7 @@ function renderEngineView(engine) {
   attachCardEventListeners(list, pageRows);
 
   document.getElementById("pager-info").textContent =
-    `Showing ${start + 1}-${Math.min(start + PAGE_SIZE, total)} of ${total} results`;
+    `Showing ${total > 0 ? start + 1 : 0}-${Math.min(start + PAGE_SIZE, total)} of ${total} results`;
   renderPagination(engine, state.page, totalPages);
 }
 
@@ -450,12 +450,16 @@ function setupHelpPopover() {
   });
 
   document.addEventListener("keydown", (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) {
+      return;
+    }
     const tag = document.activeElement
       ? document.activeElement.tagName.toLowerCase()
       : "";
     if (
       tag === "input" ||
       tag === "textarea" ||
+      tag === "select" ||
       document.activeElement?.isContentEditable
     ) {
       return;
@@ -699,22 +703,56 @@ function attachCardEventListeners(container, rowsSource) {
         folderBtn.title = `Reveal in File Explorer: ${folderPath.split(/[\\/]/).pop()}`;
       }
 
-      // 6. Update thumbnail
-      const thumbImg =
-        card.querySelector(".pq-studio-hero-img") ||
-        card.querySelector(".fc-thumb-single") ||
-        card.querySelector(".fc-media-context-row img");
-      const thumbPlaceholder =
-        card.querySelector(".pq-studio-doc-placeholder") ||
-        card.querySelector(".fc-doc-thumb-placeholder");
-      if (thumbImg) {
+      // 6. Update thumbnail / placeholder cleanly in both directions
+      const studioMediaPanel = card.querySelector(".pq-studio-media-panel");
+      if (studioMediaPanel && typeof renderStudioMediaStage === "function") {
+        studioMediaPanel.innerHTML = renderStudioMediaStage(
+          { filepath: filePath, thumbnail_path: thumbUrl || "" },
+          pill.dataset.cardId || "",
+          ext,
+        );
+      } else {
+        const mediaRow = card.querySelector(".fc-media-context-row");
+        let thumbImg =
+          card.querySelector(".pq-studio-hero-img") ||
+          card.querySelector(".fc-thumb-single") ||
+          card.querySelector(".fc-media-context-row img");
+        let thumbPlaceholder =
+          card.querySelector(".pq-studio-doc-placeholder") ||
+          card.querySelector(".fc-doc-thumb-placeholder");
+
+        if (mediaRow) {
+          if (thumbUrl && !thumbImg) {
+            thumbImg = document.createElement("img");
+            thumbImg.className = "fc-thumb-single";
+            thumbImg.loading = "lazy";
+            mediaRow.insertBefore(thumbImg, mediaRow.firstChild);
+          }
+          if (!thumbUrl && !thumbPlaceholder) {
+            thumbPlaceholder = document.createElement("div");
+            thumbPlaceholder.className = "fc-doc-thumb-placeholder";
+            thumbPlaceholder.title = "No thumbnail available";
+            thumbPlaceholder.innerHTML = `
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+              <span class="fc-doc-thumb-badge">.${escapeHtml((ext || "FILE").toUpperCase())}</span>
+            `;
+            mediaRow.insertBefore(thumbPlaceholder, mediaRow.firstChild);
+          }
+        }
+
         if (thumbUrl) {
-          thumbImg.src = thumbUrl;
-          thumbImg.style.display = "";
+          if (thumbImg) {
+            thumbImg.src = thumbUrl;
+            thumbImg.style.display = "";
+          }
           if (thumbPlaceholder) thumbPlaceholder.style.display = "none";
         } else {
-          thumbImg.style.display = "none";
-          if (thumbPlaceholder) thumbPlaceholder.style.display = "flex";
+          if (thumbImg) thumbImg.style.display = "none";
+          if (thumbPlaceholder) {
+            const badge = thumbPlaceholder.querySelector(".fc-doc-thumb-badge");
+            if (badge) badge.textContent = "." + (ext || "FILE").toUpperCase();
+            thumbPlaceholder.style.display = "flex";
+          }
         }
       }
 

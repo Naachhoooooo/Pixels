@@ -262,9 +262,17 @@ function applyFocus() {
 }
 
 document.addEventListener("keydown", (e) => {
-  // Don't trigger shortcuts if typing in input
-
-  if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
+  // Don't trigger shortcuts with modifier keys or while typing/selecting
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const tag = e.target && e.target.tagName ? e.target.tagName.toUpperCase() : "";
+  if (
+    tag === "INPUT" ||
+    tag === "TEXTAREA" ||
+    tag === "SELECT" ||
+    e.target?.isContentEditable
+  ) {
+    return;
+  }
   if (e.key === "ArrowDown") {
     e.preventDefault();
     if (focusableElements.length === 0) updateFocusableElements();
@@ -347,8 +355,10 @@ document.addEventListener("keydown", (e) => {
 
 // Diff Modal Close logic
 
-document.querySelector(".close-modal")?.addEventListener("click", () => {
-  diffModal.classList.remove("active");
+document.querySelectorAll(".close-btn, .close-modal").forEach((el) => {
+  el.addEventListener("click", () => {
+    diffModal.classList.remove("active");
+  });
 });
 
 diffModal.addEventListener("click", (e) => {
@@ -414,13 +424,17 @@ function setupHelpPopover() {
   });
 
   document.addEventListener("keydown", (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) {
+      return;
+    }
     const tag = document.activeElement
       ? document.activeElement.tagName.toLowerCase()
       : "";
     if (
       tag === "input" ||
       tag === "textarea" ||
-      document.activeElement.isContentEditable
+      tag === "select" ||
+      document.activeElement?.isContentEditable
     ) {
       return;
     }
@@ -430,6 +444,7 @@ function setupHelpPopover() {
       toggleHelp();
     } else if (e.key === "Escape") {
       toggleHelp(false);
+      diffModal?.classList.remove("active");
     }
   });
 }
@@ -451,6 +466,21 @@ function updateThemeUI(light) {
   }
 }
 
+function refreshChartTheme() {
+  const s = getComputedStyle(document.documentElement);
+  const textMid = s.getPropertyValue("--text-mid").trim();
+  const textHi = s.getPropertyValue("--text-hi").trim();
+  const panel = s.getPropertyValue("--panel").trim();
+  const borderSoft = s.getPropertyValue("--border-soft").trim();
+  if (typeof Chart !== "undefined") {
+    Chart.defaults.color = textMid;
+  }
+  tooltipOptions.backgroundColor = panel;
+  tooltipOptions.titleColor = textHi;
+  tooltipOptions.bodyColor = textMid;
+  tooltipOptions.borderColor = borderSoft;
+}
+
 themeToggle.addEventListener("click", () => {
   isLight = !isLight;
   document.documentElement.setAttribute(
@@ -458,6 +488,10 @@ themeToggle.addEventListener("click", () => {
     isLight ? "light" : "dark",
   );
   updateThemeUI(isLight);
+  refreshChartTheme();
+  if (currentView === "home" && treeRoot) {
+    renderCharts(treeRoot.computedStats);
+  }
 });
 
 // Init

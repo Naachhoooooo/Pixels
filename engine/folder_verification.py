@@ -310,7 +310,7 @@ def generate_html(manifest_path: str, output_path: str, scan_dir: str = ""):
         css_parts.append(modal_css)
 
         if all(os.path.exists(p) for p in css_parts):
-            style = '\n'.join(open(p, 'r', encoding='utf-8').read() for p in css_parts)
+            style = '\n'.join(Path(p).read_text(encoding='utf-8') for p in css_parts)
         else:
             with open(os.path.join(templates_dir, 'verification_style.css'), 'r', encoding='utf-8') as f:
                 style = f.read()
@@ -332,7 +332,7 @@ def generate_html(manifest_path: str, output_path: str, scan_dir: str = ""):
             os.path.join(templates_dir, 'folder', 'js', 'views.js'),
         ]
         if all(os.path.exists(p) for p in js_parts):
-            app = '\n'.join(open(p, 'r', encoding='utf-8').read() for p in js_parts)
+            app = '\n'.join(Path(p).read_text(encoding='utf-8') for p in js_parts)
         else:
             with open(os.path.join(templates_dir, 'verification_app.js'), 'r', encoding='utf-8') as f:
                 app = f.read()
@@ -346,7 +346,7 @@ def generate_html(manifest_path: str, output_path: str, scan_dir: str = ""):
     html = html.replace('__MANIFEST_DATA__', _safe_json_for_html(manifest_json))
     html = html.replace('__SCAN_DIR__', safe_scan_dir)
     
-    os.makedirs(os.path.dirname(output_path), exist_ok=True)
+    os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
     with open(output_path, 'w', encoding='utf-8') as f:
         f.write(html)
     log.info(f"Verification HTML saved to {output_path}")

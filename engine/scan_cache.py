@@ -81,12 +81,18 @@ class ScanCache:
         self._path = manifest_path
         # fingerprint -> FileResult dict (same shape as FileResult.to_dict())
         self._entries: dict[str, dict[str, Any]] = {}
-        # secondary index for move/rename detection: (st_size, st_mtime_ns) -> fp
-        self._stat_index: dict[tuple[int, int], str] = {}
+        # secondary index for move/rename detection: (st_size, st_mtime_ns) -> list of candidate fps
+        self._stat_index: dict[tuple[int, int], list[str]] = {}
         self._dirty = False
         self._hits = 0
         self._moves = 0
         self._misses = 0
+
+    def _index_stat(self, sz: int, mt: int, fp: str) -> None:
+        key = (sz, mt)
+        bucket = self._stat_index.setdefault(key, [])
+        if fp not in bucket:
+            bucket.append(fp)
 
     # ── Persistence ----------------------------------------------
 
@@ -102,7 +108,7 @@ class ScanCache:
                     sz = entry.get("_sz")
                     mt = entry.get("_mt")
                     if sz is not None and mt is not None:
-                        self._stat_index[(sz, mt)] = fp
+                        self._index_stat(sz, mt, fp)
                 log.info(
                     "  Scan cache loaded: %s entries from %s",
                     "{:,}".format(len(self._entries)),
@@ -112,7 +118,7 @@ class ScanCache:
                 if len(self._stat_index) < len(self._entries) // 2:
                     for fp, entry in list(self._entries.items()):
                         if "_sz" in entry and "_mt" in entry:
-                            self._stat_index[(entry["_sz"], entry["_mt"])] = fp
+                            self._index_stat(entry["_sz"], entry["_mt"], fp)
                         else:
                             fpath = entry.get("filepath")
                             if fpath:
@@ -120,7 +126,7 @@ class ScanCache:
                                     st = Path(fpath).stat()
                                     entry["_sz"] = st.st_size
                                     entry["_mt"] = st.st_mtime_ns
-                                    self._stat_index[(st.st_size, st.st_mtime_ns)] = fp
+                                    self._index_stat(st.st_size, st.st_mtime_ns, fp)
                                     self._dirty = True
                                 except OSError:
                                     pass
@@ -204,8 +210,9 @@ class ScanCache:
             return {k: v for k, v in result.items() if not k.startswith("_")}
 
         # Tier 2: Moved or Renamed file fallback
-        cached_fp = self._stat_index.get((st_size, st_mtime_ns))
-        if cached_fp and cached_fp in self._entries:
+        for cached_fp in self._stat_index.get((st_size, st_mtime_ns), []):
+            if cached_fp not in self._entries:
+                continue
             cached_data = self._entries[cached_fp]
             if cached_data.get("extension", "").lower() == path.suffix.lower():
                 # Adapt cached metadata to the new location
@@ -218,7 +225,7 @@ class ScanCache:
                 new_entry["_mt"] = st_mtime_ns
 
                 self._entries[fp] = new_entry
-                self._stat_index[(st_size, st_mtime_ns)] = fp
+                self._index_stat(st_size, st_mtime_ns, fp)
                 self._dirty = True
                 self._hits += 1
                 self._moves += 1
@@ -236,7 +243,7 @@ class ScanCache:
             entry["_mt"] = st.st_mtime_ns
             raw = "{}|{}|{}".format(str(path).lower(), st.st_size, st.st_mtime_ns)
             fp = _digest(raw.encode("utf-8"))[:16]
-            self._stat_index[(st.st_size, st.st_mtime_ns)] = fp
+            self._index_stat(st.st_size, st.st_mtime_ns, fp)
         except OSError:
             fp = file_fingerprint(path)
 
@@ -271,9 +278,17 @@ class ScanCache:
         Returns number of entries evicted.
         """
         known_fps = {file_fingerprint(p) for p in known_paths}
-        stale = [k for k in self._entries if k not in known_fps]
+        stale = {k for k in self._entries if k not in known_fps}
+        if not stale:
+            return 0
         for k in stale:
             del self._entries[k]
-        if stale:
-            self._dirty = True
+        # Prune evicted fingerprints from _stat_index
+        for stat_key in list(self._stat_index.keys()):
+            kept = [fp for fp in self._stat_index[stat_key] if fp not in stale and fp in self._entries]
+            if kept:
+                self._stat_index[stat_key] = kept
+            else:
+                del self._stat_index[stat_key]
+        self._dirty = True
         return len(stale)

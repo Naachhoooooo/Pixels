@@ -86,7 +86,7 @@ __ENGINE_DATA_JSON__
 
       window.CURRENT_ENGINE = "all";
 
-      window.switchEngine = function (engineKey) {
+      window.switchEngine = function (engineKey, attempt = 0) {
         window.CURRENT_ENGINE = engineKey;
         const data = engineData[engineKey];
         if (!data) return;
@@ -171,8 +171,11 @@ __ENGINE_DATA_JSON__
           };
 
           Plotly.react(plotEl, [trace], layout);
-        } else if (!window.Plotly) {
-          setTimeout(() => window.switchEngine(engineKey), 100);
+        } else if (!window.Plotly && attempt < 50) {
+          setTimeout(() => window.switchEngine(engineKey, attempt + 1), 100);
+        } else if (!window.Plotly && plotEl && !plotEl.dataset.offlineNotice) {
+          plotEl.dataset.offlineNotice = "1";
+          plotEl.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:var(--text-mid);font-size:13px;">Interactive Treemap requires Plotly CDN (offline mode detected).</div>';
         }
       };
 
@@ -187,8 +190,9 @@ __ENGINE_DATA_JSON__
 
         // Keyboard arrow navigation: ArrowLeft (Previous Engine) and ArrowRight (Next Engine)
         document.addEventListener("keydown", (e) => {
+          if (e.ctrlKey || e.metaKey || e.altKey) return;
           const tag = document.activeElement ? document.activeElement.tagName.toLowerCase() : "";
-          if (tag === "input" || tag === "textarea" || document.activeElement?.isContentEditable) {
+          if (tag === "input" || tag === "textarea" || tag === "select" || document.activeElement?.isContentEditable) {
             return;
           }
 
@@ -236,12 +240,12 @@ __ENGINE_DATA_JSON__
           updateThemeUI(true);
 
           // Once Plotly finishes rendering initial chart, sync light mode formatting
-          const syncLightTreemap = () => {
+          const syncLightTreemap = (attempt = 0) => {
             const plotEl = document.getElementById("heatmap-plot");
             if (plotEl && window.Plotly && plotEl.data && plotEl.data.length > 0) {
               window.switchEngine(window.CURRENT_ENGINE || "all");
-            } else {
-              setTimeout(syncLightTreemap, 80);
+            } else if (attempt < 50) {
+              setTimeout(() => syncLightTreemap(attempt + 1), 80);
             }
           };
           syncLightTreemap();

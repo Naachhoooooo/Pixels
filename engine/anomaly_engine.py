@@ -112,7 +112,7 @@ class AnomalyRecord:
     def to_dict(self) -> dict[str, str]:
         rem = self.remediation_command
         if self.severity == "high" and self.filepath:
-            hash_cmd = f'Get-FileHash "{self.filepath}" -Algorithm SHA256'
+            hash_cmd = f'Get-FileHash -LiteralPath "{self.filepath}" -Algorithm SHA256'
             if rem:
                 new_cmds = []
                 for c in rem.split('|||'):
@@ -211,7 +211,17 @@ def extract_folder_window(folder_leaf: str) -> tuple[pd.Timestamp | None, pd.Tim
         except (ValueError, OverflowError):
             pass
 
-    # 4. Standard numerical dates: "12.04.2026"
+    # 4a. ISO numerical dates: "2024-05-18", "2024.05.18", "2024/05/18"
+    m_iso_date = re.search(r"\b((?:19|20)\d{2})[\./-](\d{1,2})[\./-](\d{1,2})\b", folder_leaf)
+    if m_iso_date:
+        y, m, d = m_iso_date.groups()
+        try:
+            date_obj = pd.Timestamp(year=int(y), month=int(m), day=int(d))
+            return date_obj - pd.Timedelta(days=1), date_obj + pd.Timedelta(days=1, hours=23, minutes=59, seconds=59)
+        except ValueError:
+            pass
+
+    # 4b. Standard numerical dates: "12.04.2026"
     m_num_date = re.search(r"\b(\d{1,2})[\./-](\d{1,2})[\./-](\d{2,4})\b", folder_leaf)
     if m_num_date:
         try:

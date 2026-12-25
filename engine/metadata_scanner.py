@@ -154,6 +154,11 @@ class ScanMetrics:
                 if is_valid_date(_safe_str(exif_record, f)):
                     self.field_counts[f] += 1
                     break
+        elif result.status == "has_date":
+            for f in ("DateTimeOriginal", "CreateDate", "MediaCreateDate", "GPSDateStamp"):
+                if is_valid_date(getattr(result, f, "")):
+                    self.field_counts[f] += 1
+                    break
 
 
 # ----------------------------------------------------------------
@@ -216,6 +221,9 @@ class ExifToolProcess:
         self._stdout_q: queue.Queue[str | None] = queue.Queue()
         self._stderr_lines: list[str] = []
         self._stderr_lock = threading.Lock()
+        self._stderr_cond = threading.Condition(self._stderr_lock)
+        self._stderr_last_ts = 0.0
+        self._stderr_eof = False
         self._batch_id = 0
         self.last_batch_transient_error = False
 
@@ -229,12 +237,15 @@ class ExifToolProcess:
             errors="replace",
         )
         stdout_q: queue.Queue[str | None] = queue.Queue()
-        self._proc = proc
-        self._stdout_q = stdout_q
+        stderr_lines: list[str] = []
         with self._stderr_lock:
-            self._stderr_lines = []
+            self._proc = proc
+            self._stdout_q = stdout_q
+            self._stderr_lines = stderr_lines
+            self._stderr_last_ts = 0.0
+            self._stderr_eof = False
         threading.Thread(target=self._drain_stdout, args=(proc.stdout, stdout_q), daemon=True).start()
-        threading.Thread(target=self._drain_stderr, args=(proc.stderr,), daemon=True).start()
+        threading.Thread(target=self._drain_stderr, args=(proc.stderr, stderr_lines, proc), daemon=True).start()
         log.debug("ExifTool PID %d started", proc.pid)
 
     def stop(self, force: bool = False):
@@ -271,7 +282,7 @@ class ExifToolProcess:
         return self
 
     def __exit__(self, *exc: Any):
-        self.stop()
+        self.stop(force=SHUTDOWN_FLAG.is_set())
 
     def _drain_stdout(self, pipe: Any, out_q: queue.Queue[str | None]):
         if pipe is None:
@@ -281,15 +292,37 @@ class ExifToolProcess:
             out_q.put(line)
         out_q.put(None)
 
-    def _drain_stderr(self, pipe: Any):
+    def _drain_stderr(self, pipe: Any, target_lines: list[str], proc: subprocess.Popen[str]):
         if pipe is None:
+            with self._stderr_cond:
+                if self._proc is proc:
+                    self._stderr_eof = True
+                    self._stderr_cond.notify_all()
             return
         for line in pipe:
-            with self._stderr_lock:
-                self._stderr_lines.append(line.rstrip())
+            cleaned = line.rstrip()
+            with self._stderr_cond:
+                if self._proc is proc:
+                    target_lines.append(cleaned)
+                    self._stderr_last_ts = time.monotonic()
+                    self._stderr_cond.notify_all()
+        with self._stderr_cond:
+            if self._proc is proc:
+                self._stderr_eof = True
+                self._stderr_cond.notify_all()
 
-    def pop_stderr(self) -> list[str]:
-        with self._stderr_lock:
+    def pop_stderr(self, sync_wait_s: float = 0.0) -> list[str]:
+        with self._stderr_cond:
+            if sync_wait_s > 0.0 and not self._stderr_eof and not SHUTDOWN_FLAG.is_set():
+                end_at = time.monotonic() + sync_wait_s
+                idle_grace = 0.015
+                while not self._stderr_eof and not SHUTDOWN_FLAG.is_set():
+                    now = time.monotonic()
+                    if now >= end_at:
+                        break
+                    if self._stderr_lines and (now - self._stderr_last_ts) >= idle_grace:
+                        break
+                    self._stderr_cond.wait(timeout=min(idle_grace, end_at - now))
             lines = self._stderr_lines.copy()
             self._stderr_lines.clear()
         return lines
@@ -303,6 +336,7 @@ class ExifToolProcess:
             log.warning("ExifTool process died — restarting")
             self.start()
 
+        self.pop_stderr()
         self._batch_id += 1
         bid = self._batch_id
         sentinel = f"{{ready{bid}}}"
@@ -340,8 +374,12 @@ class ExifToolProcess:
                 self.restart()
                 return {}
             try:
-                line = self._stdout_q.get(timeout=min(remaining, 1.0))
+                line = self._stdout_q.get(timeout=min(remaining, 0.2))
             except queue.Empty:
+                if SHUTDOWN_FLAG.is_set():
+                    self.last_batch_transient_error = True
+                    self.stop(force=True)
+                    return {}
                 continue
             if line is None:
                 self.last_batch_transient_error = True
@@ -652,8 +690,10 @@ def process_batch_worker(batch: list[Path], et_pool: queue.Queue) -> list[tuple[
     try:
         rec_map = et.execute_batch(batch)
         transient_err = et.last_batch_transient_error
+        # Barrier-sync stderr only if ExifTool omitted files from JSON output
+        sync_s = 0.05 if (not transient_err and len(rec_map) < len(batch)) else 0.0
         corrupted_paths = set()
-        for line in et.pop_stderr():
+        for line in et.pop_stderr(sync_wait_s=sync_s):
             if "Error:" in line and " - " in line:
                 err_path = line.split(" - ", 1)[1].strip()
                 corrupted_paths.add(norm_path(err_path))
@@ -738,12 +778,14 @@ def run_scan(args: argparse.Namespace):
     all_results: list[FileResult] = []
 
     et_pool = queue.Queue()
+    workers_list: list[ExifToolProcess] = []
     with ExitStack() as stack:
         rm = stack.enter_context(ReportManager(out, quiet=args.quiet))
         for _ in range(args.workers):
             et = ExifToolProcess(args.exiftool, args.batch_timeout)
             stack.enter_context(et)
             et_pool.put(et)
+            workers_list.append(et)
 
         # ── Unified extraction progress (replaying cache + ExifTool workers) ──
         with Progress(
@@ -765,33 +807,38 @@ def run_scan(args: argparse.Namespace):
 
             # ── ExifTool path — only for new/changed files ──
             if uncached_files:
-                with concurrent.futures.ThreadPoolExecutor(max_workers=args.workers) as executor:
-                    futures = []
-                    for batch_start in range(0, len(uncached_files), args.batch_size):
-                        batch = uncached_files[batch_start : batch_start + args.batch_size]
-                        futures.append(executor.submit(process_batch_worker, batch, et_pool))
+                executor = concurrent.futures.ThreadPoolExecutor(max_workers=args.workers)
+                futures = []
+                for batch_start in range(0, len(uncached_files), args.batch_size):
+                    batch = uncached_files[batch_start : batch_start + args.batch_size]
+                    futures.append(executor.submit(process_batch_worker, batch, et_pool))
 
-                    try:
-                        for future in concurrent.futures.as_completed(futures):
-                            batch_results = future.result()
-                            for result, record, should_cache in batch_results:
-                                metrics.record(result, record)
-                                all_results.append(result)
-                                # Skip caching synthetic timeout/stream failures
-                                if should_cache and not SHUTDOWN_FLAG.is_set():
-                                    cache.put(Path(result.filepath), result.to_dict())
+                try:
+                    for future in concurrent.futures.as_completed(futures):
+                        batch_results = future.result()
+                        for result, record, should_cache in batch_results:
+                            metrics.record(result, record)
+                            all_results.append(result)
+                            # Skip caching synthetic timeout/stream failures
+                            if should_cache and not SHUTDOWN_FLAG.is_set():
+                                cache.put(Path(result.filepath), result.to_dict())
 
-                            processed += len(batch_results)
-                            progress.update(task, completed=processed)
-                    except KeyboardInterrupt:
-                        SHUTDOWN_FLAG.set()
-                        for f in futures:
-                            f.cancel()
-                        print("\n  [Interrupted] Waiting for active batches to finish...", flush=True)
-                        # Save whatever we have so far before exiting
-                        cache.log_stats()
-                        cache.save()
-                        raise
+                        processed += len(batch_results)
+                        progress.update(task, completed=processed)
+                except KeyboardInterrupt:
+                    SHUTDOWN_FLAG.set()
+                    for f in futures:
+                        f.cancel()
+                    for w in workers_list:
+                        w.stop(force=True)
+                    executor.shutdown(wait=False, cancel_futures=True)
+                    print("\n  [Interrupted] Stopping workers & saving cache...", flush=True)
+                    # Save whatever we have so far before exiting
+                    cache.log_stats()
+                    cache.save()
+                    raise
+                else:
+                    executor.shutdown(wait=True)
 
         # Emit CSV rows in canonical path order regardless of cache state or worker completion timing
         all_results.sort(key=lambda r: os.path.normcase(r.filepath))

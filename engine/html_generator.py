@@ -1248,7 +1248,7 @@ def generate_dashboard(csv_path: str, output_path: str, state_file: str | None =
             css_parts.append(os.path.join(templates_dir, 'anomaly', 'css', 'cards.css'))
 
         if any(os.path.exists(p) for p in css_parts):
-            style = '\n'.join(open(p, 'r', encoding='utf-8').read() for p in css_parts if os.path.exists(p))
+            style = '\n'.join(Path(p).read_text(encoding='utf-8') for p in css_parts if os.path.exists(p))
         else:
             with open(os.path.join(templates_dir, 'anomaly_style.css'), 'r', encoding='utf-8') as f:
                 style = f.read()
@@ -1282,7 +1282,7 @@ def generate_dashboard(csv_path: str, output_path: str, state_file: str | None =
         ])
 
         if any(os.path.exists(p) for p in js_parts):
-            app = '\n'.join(open(p, 'r', encoding='utf-8').read() for p in js_parts if os.path.exists(p))
+            app = '\n'.join(Path(p).read_text(encoding='utf-8') for p in js_parts if os.path.exists(p))
         else:
             with open(os.path.join(templates_dir, 'anomaly_app.js'), 'r', encoding='utf-8') as f:
                 app = f.read()

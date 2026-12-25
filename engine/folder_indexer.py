@@ -79,7 +79,17 @@ def extract_folder_window(folder_leaf: str) -> tuple[str | None, str | None, boo
         except (ValueError, OverflowError):
             pass
 
-    # 4. Standard numerical dates: "12.04.2026", "2024-05-18"
+    # 4a. ISO numerical dates: "2024-05-18", "2024.05.18", "2024/05/18"
+    m_iso_date = re.search(r"\b((?:19|20)\d{2})[\./-](\d{1,2})[\./-](\d{1,2})\b", folder_leaf)
+    if m_iso_date:
+        y, m, d = m_iso_date.groups()
+        try:
+            date_obj = datetime(int(y), int(m), int(d))
+            return date_obj.strftime("%Y-%m-%d"), date_obj.strftime("%Y-%m-%d"), True
+        except ValueError:
+            pass
+
+    # 4b. Standard numerical dates: "12.04.2026", "18-05-2024"
     m_num_date = re.search(r"\b(\d{1,2})[\./-](\d{1,2})[\./-](\d{2,4})\b", folder_leaf)
     if m_num_date:
         try:
@@ -152,7 +162,7 @@ def build_folder_index_and_tree(scan_file: Path, output_dir: Path, root_path: st
             timestamp = time.strftime("%d %b %Y %H%M%S")
 
     # Read needed columns with optimized types
-    usecols = ["filepath", "folder", "category", "status", "DateTimeOriginal", "MediaCreateDate", "CreateDate", "GPSPosition"]
+    usecols = ["filepath", "folder", "category", "status", "DateTimeOriginal", "MediaCreateDate", "CreateDate", "GPSDateStamp", "GPSPosition"]
     df = pd.read_csv(scan_file, usecols=lambda c: c in usecols, dtype=str).fillna("")
 
     # Resolve effective EXIF timestamp
