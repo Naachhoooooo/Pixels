@@ -532,7 +532,7 @@ function setupHelpPopover() {
           return;
         }
       }
-    } else {
+    } else if (currentView !== "heatmap") {
       // 2. Feed View: ArrowLeft/ArrowRight to switch burst frames when hovering a card
       if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
         const targetCard =

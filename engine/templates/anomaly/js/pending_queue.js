@@ -2,6 +2,10 @@
 function getPendingRows() {
   let rows = ALL_ROWS.filter((r) => !STATUS[r.id]);
 
+  if (typeof pendingFolderFilter !== "undefined" && pendingFolderFilter) {
+    rows = rows.filter((r) => r.folder === pendingFolderFilter);
+  }
+
   if (pendingEngineFilter !== "all") {
     rows = rows.filter((r) => r.engine_id === pendingEngineFilter);
   }
@@ -90,21 +94,30 @@ function renderPendingQueueView() {
     if (nextEngBtn) nextEngBtn.disabled = true;
     if (headerActions) headerActions.innerHTML = "";
 
-    const isFiltered = pendingEngineFilter !== "all";
+    const hasFolderFilter = typeof pendingFolderFilter !== "undefined" && !!pendingFolderFilter;
+    const isFiltered = pendingEngineFilter !== "all" || hasFolderFilter;
+    const folderLeafEmpty = hasFolderFilter
+      ? pendingFolderFilter.split(/[\\/]/).filter(Boolean).pop() || pendingFolderFilter
+      : "";
     stage.innerHTML = `
       <div class="pq-empty-state">
         <div class="pq-empty-icon">🎉</div>
-        <div class="pq-empty-title">${isFiltered ? "Phase Triaged!" : "All Anomaly Tasks Triaged!"}</div>
+        <div class="pq-empty-title">${hasFolderFilter ? "Folder Triaged!" : (isFiltered ? "Phase Triaged!" : "All Anomaly Tasks Triaged!")}</div>
         <div class="pq-empty-desc">${
-          isFiltered
-            ? `There are no remaining pending items in <strong>${escapeHtml(pendingEngineFilter)}</strong>.`
-            : 'There are no remaining pending items across any engine. Click "Download JSON" in the sidebar to export your triage decisions.'
+          hasFolderFilter
+            ? `No remaining pending items in <strong>${escapeHtml(folderLeafEmpty)}</strong>.`
+            : isFiltered
+              ? `There are no remaining pending items in <strong>${escapeHtml(pendingEngineFilter)}</strong>.`
+              : 'There are no remaining pending items across any engine. Click "Download JSON" in the sidebar to export your triage decisions.'
         }</div>
         <div style="display: flex; gap: 10px; margin-top: 10px;">
           ${
-            isFiltered
-              ? `<button class="btn fc-btn success" id="pq-reset-filter-btn">View All Engines</button>`
-              : ""
+            hasFolderFilter
+              ? `<button class="btn fc-btn success" id="pq-reset-filter-btn">View Full Queue</button>
+                 <button class="btn fc-btn info" id="pq-back-heatmap-btn">Return to Risk Heatmap</button>`
+              : isFiltered
+                ? `<button class="btn fc-btn success" id="pq-reset-filter-btn">View All Engines</button>`
+                : ""
           }
           <button class="btn fc-btn info" id="pq-back-home-btn">Return to Overview Dashboard</button>
         </div>
@@ -114,9 +127,20 @@ function renderPendingQueueView() {
     const resetBtn = document.getElementById("pq-reset-filter-btn");
     if (resetBtn) {
       resetBtn.addEventListener("click", () => {
+        pendingFolderFilter = null;
         pendingEngineFilter = "all";
         pendingQueueIndex = 0;
         renderPendingQueueView();
+      });
+    }
+
+    const backHeatmapBtn = document.getElementById("pq-back-heatmap-btn");
+    if (backHeatmapBtn) {
+      backHeatmapBtn.addEventListener("click", () => {
+        pendingFolderFilter = null;
+        pendingEngineFilter = "all";
+        setupSidebar();
+        navigateTo("heatmap");
       });
     }
 

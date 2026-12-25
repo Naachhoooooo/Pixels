@@ -382,6 +382,74 @@
       </div>
     </section>
 
+    <!-- Integrated Top 100 Folder Risk Heatmap View -->
+    <section id="view-heatmap" class="view-section">
+      <div class="hm-top-bar">
+        <div class="hm-title-group">
+          <h2>Risk Heatmap</h2>
+          <div class="hm-subtitle">Top 100 affected folders ranked by severity risk score (excluding Organize/)</div>
+        </div>
+        <div class="hm-kpi-strip">
+          <div class="hm-kpi-pill"><span class="hm-kpi-label">Showing</span><span class="hm-kpi-val" id="hm-kpi-shown">0</span></div>
+          <div class="hm-kpi-pill"><span class="hm-kpi-label">Anomalies</span><span class="hm-kpi-val" id="hm-kpi-anoms">0</span></div>
+          <div class="hm-kpi-pill"><span class="hm-kpi-label">High Risk</span><span class="hm-kpi-val high" id="hm-kpi-high">0</span></div>
+          <div class="hm-kpi-pill"><span class="hm-kpi-label">Risk Score</span><span class="hm-kpi-val" id="hm-kpi-score">0</span></div>
+        </div>
+      </div>
+
+      <div class="hm-controls-bar">
+        <div class="hm-pill-row" id="hm-engine-pills"></div>
+        <div class="hm-right-controls">
+          <div class="hm-seg-group" id="hm-scope-group" title="Include only pending tasks or all scan findings">
+            <button class="hm-seg-btn active" data-scope="pending">Pending</button>
+            <button class="hm-seg-btn" data-scope="all">All Scan</button>
+          </div>
+          <div class="hm-seg-group" id="hm-limit-group" title="Folder limit">
+            <button class="hm-seg-btn" data-limit="25">Top 25</button>
+            <button class="hm-seg-btn" data-limit="50">Top 50</button>
+            <button class="hm-seg-btn active" data-limit="100">Top 100</button>
+          </div>
+          <div class="hm-seg-group" id="hm-scale-group" title="Tile area scale">
+            <button class="hm-seg-btn active" data-scale="sqrt">Balanced (Sqrt)</button>
+            <button class="hm-seg-btn" data-scale="linear">Linear Risk</button>
+            <button class="hm-seg-btn" data-scale="count">Item Count</button>
+          </div>
+          <div class="hm-seg-group" id="hm-color-group" title="Color mode">
+            <button class="hm-seg-btn active" data-color="severity">Severity Tier</button>
+            <button class="hm-seg-btn" data-color="heat">Heat Intensity</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="hm-workspace">
+        <div class="hm-treemap-card" id="hm-treemap-card">
+          <div class="hm-card-head">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span class="hm-card-head-title" id="tm-heading-wrap"><span id="hm-tm-heading">Top 100 Folders by Risk</span></span>
+              <button type="button" class="hm-focus-badge" id="hm-pane-map-badge" title="Switch arrow keys to 2D Heatmap spatial movement (↑↓←→)">2D Map: ↑↓←→</button>
+            </div>
+            <div class="hm-legend-row">
+              <span class="hm-legend-item"><span class="hm-legend-swatch" style="background:#dc2626"></span>Has High</span>
+              <span class="hm-legend-item"><span class="hm-legend-swatch" style="background:#d97706"></span>Medium Dominant</span>
+              <span class="hm-legend-item"><span class="hm-legend-swatch" style="background:#2563eb"></span>Low / Info Only</span>
+            </div>
+          </div>
+          <div class="hm-treemap-stage-wrap">
+            <div id="hm-treemap-stage"></div>
+          </div>
+        </div>
+
+        <div class="hm-sidebar-card hm-pane-focused" id="hm-sidebar-card">
+          <div class="hm-inspector-box" id="hm-inspector-box"></div>
+          <div class="hm-search-wrap" style="display:flex;align-items:center;gap:8px;">
+            <input type="text" class="hm-search-input" id="hm-folder-search" placeholder="Filter Top 100 folders by name or path..." />
+            <button type="button" class="hm-focus-badge active" id="hm-pane-list-badge" style="flex-shrink:0;" title="Switch arrow keys to List scroll (↑↓)">List: ↑↓</button>
+          </div>
+          <div class="hm-leader-list" id="hm-leader-list"></div>
+        </div>
+      </div>
+    </section>
+
     <!-- Pending Tasks Queue / Full-Screen Inspector View -->
     <section id="view-pending-queue" class="view-section">
       <!-- Top Remediation Guide Phase Ribbon & Controls -->
@@ -417,6 +485,7 @@
                 <option value="all">All Engines (Full Workflow)</option>
               </select>
             </div>
+            <span id="pq-folder-chip-slot"></span>
           </div>
         </div>
       </div>
@@ -560,6 +629,8 @@
       </div>
     </section>
   </main>
+
+  <div id="tm-tooltip"></div>
 
   <!-- Embed Data & Logic -->
   <script>

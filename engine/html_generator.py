@@ -1277,6 +1277,7 @@ def generate_dashboard(csv_path: str, output_path: str, state_file: str | None =
             os.path.join(templates_dir, 'anomaly', 'js', 'command_dock.js'),
             os.path.join(templates_dir, 'anomaly', 'js', 'pending_studio.js'),
             os.path.join(templates_dir, 'anomaly', 'js', 'pending_queue.js'),
+            os.path.join(templates_dir, 'anomaly', 'js', 'risk_heatmap.js'),
             os.path.join(templates_dir, 'anomaly', 'js', 'sidebar.js'),
             os.path.join(templates_dir, 'anomaly', 'js', 'app.js'),
         ])

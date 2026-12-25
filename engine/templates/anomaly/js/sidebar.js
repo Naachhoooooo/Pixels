@@ -57,10 +57,23 @@ function setupSidebar() {
     <svg class="nav-icon" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path></svg>
     <span class="nav-label">Overview Dashboard</span>
   </div>`;
+  const affectedFoldersCount = new Set(
+    ALL_ROWS.filter(
+      (r) =>
+        !STATUS[r.id] &&
+        r.folder &&
+        (typeof isOrganizeFolder !== "function" || !isOrganizeFolder(r.folder)),
+    ).map((r) => r.folder),
+  ).size;
+  html += `<div class="nav-item ${currentView === "heatmap" ? "active" : ""}" data-target="heatmap">
+    <svg class="nav-icon" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="10" rx="1"></rect><rect x="13" y="3" width="8" height="6" rx="1"></rect><rect x="13" y="11" width="8" height="10" rx="1"></rect><rect x="3" y="15" width="8" height="6" rx="1"></rect></svg>
+    <span class="nav-label">Risk Heatmap</span>
+    <span class="nav-badge">${affectedFoldersCount}</span>
+  </div>`;
   const totalPendingAll = ALL_ROWS.filter((r) => !STATUS[r.id]).length;
   html += `<div class="nav-item ${currentView === "pending-queue" ? "active" : ""}" data-target="pending-queue" style="margin-bottom: 6px; background: rgba(59, 130, 246, 0.08); border: 1px solid rgba(59, 130, 246, 0.25);">
     <svg class="nav-icon" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path></svg>
-    <span class="nav-label" style="font-weight: 600; color: var(--text-hi);">Pending</span>
+    <span class="nav-label" style="font-weight: 600; color: var(--text-hi);">Pending Tasks</span>
     <span class="nav-badge" style="background: var(--sev-high); color: #fff; font-weight: 700;">${totalPendingAll}</span>
   </div>`;
 
@@ -156,6 +169,9 @@ function navigateTo(target) {
   if (target === "home") {
     document.getElementById("view-home").classList.add("active");
     renderHomeView();
+  } else if (target === "heatmap") {
+    document.getElementById("view-heatmap").classList.add("active");
+    if (typeof renderRiskHeatmapView === "function") renderRiskHeatmapView();
   } else if (target === "triage-state") {
     document.getElementById("view-triage-state").classList.add("active");
     setupTriageStateHeader();

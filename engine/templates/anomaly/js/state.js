@@ -28,6 +28,7 @@ const REMEDIATION_SHORT_NAMES = {
 let pendingQueueIndex = 0;
 let pendingSortMode = "guide"; // 'guide' | 'severity'
 let pendingEngineFilter = "all"; // 'all' | specific engine_id
+let pendingFolderFilter = null; // null | specific folder path
 let pendingMilestoneDismissed = false;
 
 let GLOBAL_STATE = {}; // Rich state for triage_state.json
@@ -207,5 +208,6 @@ function setStatus(id, value, r, options = {}) {
   if (options && options.skipRender) return;
   if (currentView === "triage-state") renderTriageStateView();
   else if (currentView === "pending-queue") renderPendingQueueView();
+  else if (currentView === "heatmap" && typeof renderRiskHeatmapView === "function") renderRiskHeatmapView();
   else if (currentView !== "home") renderEngineView(currentView);
 }

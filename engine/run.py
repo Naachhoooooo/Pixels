@@ -267,7 +267,6 @@ def run_pipeline(args):
     detector_path = os.path.join(script_dir, "anomaly_engine.py")
     generator_path = os.path.join(script_dir, "html_generator.py")
     verifier_path = os.path.join(script_dir, "folder_verification.py")
-    heatmap_path = os.path.join(script_dir, "heatmap.py")
     indexer_path = os.path.join(script_dir, "folder_indexer.py")
     state_file = os.path.join(script_dir, "triage_state.json")
 
@@ -337,9 +336,9 @@ def run_pipeline(args):
 
     _run_stage(ver_cmd)
 
-    # ── Step 4: HTML Analyst Console & Risk Heatmap ─────────────────
+    # ── Step 4: HTML Analyst Console & Integrated Risk Heatmap ─────────
     t_stage = time.time()
-    console.print("\n[bold cyan]● Step 4/4[/] [bold white]Anomalies Report HTML Dashboard[/]")
+    console.print("\n[bold cyan]● Step 4/4[/] [bold white]Anomalies Report & Risk Heatmap Dashboard[/]")
     html_out = str(Path(args.anomaly_report).with_suffix(".html"))
     gen_cmd = [
         sys.executable, generator_path,
@@ -356,21 +355,7 @@ def run_pipeline(args):
         gen_cmd.append("-q")
 
     _run_stage(gen_cmd)
-    console.print(f"  [bold green]✔ [/] Anomalies report dashboard generated in [dim]{time.time() - t_stage:.1f}s[/]: [cyan]{Path(html_out).name}[/]")
-
-    t_heatmap = time.time()
-    heatmap_html_out = os.path.join(args.output_dir, f"heatmap {timestamp_str}.html")
-    heatmap_cmd = [
-        sys.executable, heatmap_path,
-        "--scan-file", str(scan_file),
-        "--anomaly-file", str(args.anomaly_report),
-        "-o", heatmap_html_out
-    ]
-    if not args.verbose:
-        heatmap_cmd.append("-q")
-
-    _run_stage(heatmap_cmd)
-    console.print(f"  [bold green]✔ [/] Library risk density heatmap generated in [dim]{time.time() - t_heatmap:.1f}s[/]: [cyan]{Path(heatmap_html_out).name}[/]")
+    console.print(f"  [bold green]✔ [/] Anomalies & Risk Heatmap dashboard generated in [dim]{time.time() - t_stage:.1f}s[/]: [cyan]{Path(html_out).name}[/]")
 
     # ── Pipeline Finalization ───────────────────────────────────────
     total_elapsed = time.time() - start_time

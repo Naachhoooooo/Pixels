@@ -48,7 +48,7 @@
 flowchart LR
     A["1. Metadata Scanner\n(metadata_scanner.py + scan_cache.py)"] --> B["2. Anomaly Engine E1–E7\n(anomaly_engine.py)"]
     B --> C["3. Catalog & SHA-256 Verify\n(folder_indexer.py + folder_verification.py)"]
-    C --> D["4. Dashboards & Heatmap\n(html_generator.py + heatmap.py)"]
+    C --> D["4. Analyst Console & Risk Heatmap\n(html_generator.py)"]
 ```
 
 | Stage | Module(s) | Outputs (`reports/`) |
@@ -56,7 +56,7 @@ flowchart LR
 | **1. Metadata Extraction** | `engine/metadata_scanner.py`, `engine/scan_cache.py` | `scan full *.csv`, `scan no date *.csv`, `scan no gps *.csv`, `scan summary *.txt` |
 | **2. Forensic Analysis** | `engine/anomaly_engine.py` | `anomaly report *.csv` |
 | **3. Indexing & Verification** | `engine/folder_indexer.py`, `engine/folder_verification.py` | `folders index *.json`, `folders tree *`, `folder verification *.html` |
-| **4. Visual Compilation** | `engine/html_generator.py`, `engine/heatmap.py` | `anomaly report *.html`, `heatmap *.html` |
+| **4. Visual Compilation** | `engine/html_generator.py` | `anomaly report *.html` (includes Risk Heatmap tab) |
 
 ---
 
@@ -64,7 +64,7 @@ flowchart LR
 
 ### Prerequisites
 
-- **Python 3.10+** (`pandas`, `numpy`, `python-dateutil`, `scikit-learn`, `typer`, `rich`, `Pillow`, `plotly`)
+- **Python 3.10+** (`pandas`, `numpy`, `python-dateutil`, `scikit-learn`, `typer`, `rich`, `Pillow`)
 - **ExifTool** (`exiftool` on `PATH`)
 - **FFmpeg** (`ffmpeg` on `PATH` for video frame thumbnails)
 

@@ -283,20 +283,20 @@ def generate_html(manifest_path: str, output_path: str, scan_dir: str = ""):
         manifest_json = "{}"
 
     try:
-        verif_html = os.path.join(templates_dir, 'folder', 'folder.html')
+        verif_html = os.path.join(templates_dir, 'verification', 'folder.html')
         if not os.path.exists(verif_html):
-            verif_html = os.path.join(templates_dir, 'folder', 'report.html')
+            verif_html = os.path.join(templates_dir, 'verification', 'report.html')
         if not os.path.exists(verif_html):
-            verif_html = os.path.join(templates_dir, 'folder', 'folder_verification.html')
+            verif_html = os.path.join(templates_dir, 'verification', 'folder_verification.html')
         if not os.path.exists(verif_html):
             verif_html = os.path.join(templates_dir, 'folder_verification.html')
         with open(verif_html, 'r', encoding='utf-8') as f:
             html = f.read()
 
-        theme_css = os.path.join(templates_dir, 'folder', 'css', 'theme.css')
-        modal_css = os.path.join(templates_dir, 'folder', 'css', 'modal.css')
+        theme_css = os.path.join(templates_dir, 'verification', 'css', 'theme.css')
+        modal_css = os.path.join(templates_dir, 'verification', 'css', 'modal.css')
         if not os.path.exists(modal_css):
-            modal_css = os.path.join(templates_dir, 'folder', 'css', 'diff_modal.css')
+            modal_css = os.path.join(templates_dir, 'verification', 'css', 'diff_modal.css')
 
         css_parts = []
         if os.path.exists(theme_css):
@@ -306,7 +306,7 @@ def generate_html(manifest_path: str, output_path: str, scan_dir: str = ""):
                 os.path.join(templates_dir, 'common', 'variables.css'),
                 os.path.join(templates_dir, 'common', 'glassmorphism.css'),
             ])
-        css_parts.append(os.path.join(templates_dir, 'folder', 'css', 'tree.css'))
+        css_parts.append(os.path.join(templates_dir, 'verification', 'css', 'tree.css'))
         css_parts.append(modal_css)
 
         if all(os.path.exists(p) for p in css_parts):
@@ -315,21 +315,21 @@ def generate_html(manifest_path: str, output_path: str, scan_dir: str = ""):
             with open(os.path.join(templates_dir, 'verification_style.css'), 'r', encoding='utf-8') as f:
                 style = f.read()
 
-        tree_js = os.path.join(templates_dir, 'folder', 'js', 'tree.js')
+        tree_js = os.path.join(templates_dir, 'verification', 'js', 'tree.js')
         if not os.path.exists(tree_js):
-            tree_js = os.path.join(templates_dir, 'folder', 'js', 'tree_builder.js')
+            tree_js = os.path.join(templates_dir, 'verification', 'js', 'tree_builder.js')
 
-        modal_js = os.path.join(templates_dir, 'folder', 'js', 'modal.js')
+        modal_js = os.path.join(templates_dir, 'verification', 'js', 'modal.js')
         if not os.path.exists(modal_js):
-            modal_js = os.path.join(templates_dir, 'folder', 'js', 'diff_modal.js')
+            modal_js = os.path.join(templates_dir, 'verification', 'js', 'diff_modal.js')
 
         js_parts = [
-            os.path.join(templates_dir, 'folder', 'js', 'app.js'),
+            os.path.join(templates_dir, 'verification', 'js', 'app.js'),
             tree_js,
-            os.path.join(templates_dir, 'folder', 'js', 'charts.js'),
-            os.path.join(templates_dir, 'folder', 'js', 'sidebar.js'),
+            os.path.join(templates_dir, 'verification', 'js', 'charts.js'),
+            os.path.join(templates_dir, 'verification', 'js', 'sidebar.js'),
             modal_js,
-            os.path.join(templates_dir, 'folder', 'js', 'views.js'),
+            os.path.join(templates_dir, 'verification', 'js', 'views.js'),
         ]
         if all(os.path.exists(p) for p in js_parts):
             app = '\n'.join(Path(p).read_text(encoding='utf-8') for p in js_parts)

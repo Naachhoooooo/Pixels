@@ -41,10 +41,9 @@ Run end-to-end via `python d:\Projects\Pixels\engine\run.py` (or `Workflow.cmd`)
 | **`metadata_scanner.py`** | Persistent ExifTool daemon (`-stay_open`) extraction classifying `has_date`, `no_date`, `corrupted`, `missing`. | `reports/scan full *.csv`, `scan no date *.csv`, `scan no gps *.csv`, `scan summary *.txt` |
 | **`scan_cache.py`** | Fingerprint cache `(path, size, mtime_ns)` with BLAKE3 / SHA-256 to skip unchanged files. | `cache/anomaly/scan_manifest.json` |
 | **`anomaly_engine.py`** | Vectorized forensic analysis across E1–E7 with SHA-1 anomaly IDs, `intended.json`, `exclude_folders.json`, and `triage_state.json`. | `reports/anomaly report *.csv` |
-| **`html_generator.py`** | Interactive Analyst Console dashboard compiler with cached thumbnails (`cache/anomaly/`) and `pixels://` protocol actions. | `reports/anomaly report *.html` |
+| **`html_generator.py`** | Interactive Analyst Console dashboard compiler with integrated Top-100 Risk Heatmap, cached thumbnails (`cache/anomaly/`), and `pixels://` protocol actions. | `reports/anomaly report *.html` |
 | **`folder_indexer.py`** | Pre-computes folder catalog, hierarchy tree, event windows, EXIF spans, and item counts for $O(1)$ lookups. | `reports/folders index *.json`, `folders tree *.txt`, `folders tree *.json` |
 | **`folder_verification.py`** | Computes SHA-256 tree fingerprints per folder against baseline state. | `reports/folder verification *.html`, updates `engine/manifest.json` |
-| **`heatmap.py`** | Library Risk Treemap visualizer ($\text{Score} = 10\times\text{High} + 5\times\text{Medium} + 1\times\text{Low/Info}$). | `reports/heatmap *.html` |
 | **`run.py`** | Orchestrator: cleans old reports, auto-imports newer `triage_state*.json` & `manifest*.json` from `~/Downloads`, runs Stages 1–4. | Full report bundle in `reports/` |
 | **`registry/`** | Windows `pixels://` protocol handler (`pixels_handler.ps1`, `install_pixels_protocol.ps1`). Restricted to `D:\RClone - Active`. | Desktop action bridge from HTML dashboard |
 

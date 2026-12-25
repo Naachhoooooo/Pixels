@@ -32,6 +32,24 @@ function updateControlsBar(totalPending) {
     select.innerHTML = opts;
     select.value = pendingEngineFilter;
   }
+
+  const chipSlot = document.getElementById("pq-folder-chip-slot");
+  if (chipSlot) {
+    if (typeof pendingFolderFilter !== "undefined" && pendingFolderFilter) {
+      const leaf = pendingFolderFilter.split(/[\\/]/).filter(Boolean).pop() || pendingFolderFilter;
+      chipSlot.innerHTML = `<span class="pq-folder-chip" title="Filtered to folder: ${escapeHtml(pendingFolderFilter)}">📁 ${escapeHtml(leaf)}<button type="button" class="pq-folder-chip-close" id="pq-clear-folder-btn" title="Clear folder filter">×</button></span>`;
+      const clearBtn = document.getElementById("pq-clear-folder-btn");
+      if (clearBtn) {
+        clearBtn.addEventListener("click", () => {
+          pendingFolderFilter = null;
+          pendingQueueIndex = 0;
+          renderPendingQueueView();
+        });
+      }
+    } else {
+      chipSlot.innerHTML = "";
+    }
+  }
 }
 
 function setupPendingQueueControls() {
