@@ -174,16 +174,16 @@ function renderTree(treeNode, container, filterText, filterStatus) {
       : baseDir;
     folderAbsPath = folderAbsPath.replace(/\\\\/g, "\\");
     const escapedFolderPath = encodeURIComponent(folderAbsPath);
-    actionsHtml += `<button class="btn fc-btn action-copy" onclick="copyInline(this, '${folderAbsPath.replace(/\\/g, "\\\\")}'); event.stopPropagation();" title="Copy Path" style="color:var(--text-mid); border: 1px solid var(--border-soft);">Path</button>`;
-    actionsHtml += `<a href="pixels://open/?${escapedFolderPath}" class="btn fc-btn" title="Open Folder" style="color:var(--text-mid); border: 1px solid var(--border-soft); display:flex; align-items:center; justify-content:center;" onclick="event.stopPropagation();">Folder</a>`;
+    actionsHtml += `<button class="btn fc-btn action-copy" data-copy="${escapeHtml(folderAbsPath)}" title="Copy Path" style="color:var(--text-mid); border: 1px solid var(--border-soft);">Path</button>`;
+    actionsHtml += `<a href="pixels://open/?${escapedFolderPath}" class="btn fc-btn action-open-link" title="Open Folder" style="color:var(--text-mid); border: 1px solid var(--border-soft); display:flex; align-items:center; justify-content:center;">Folder</a>`;
     if (data.needs_reverification) {
-      actionsHtml += `<button class="btn fc-btn warn diff-btn" data-path="${data.path}">View Changes</button>`;
+      actionsHtml += `<button class="btn fc-btn warn diff-btn" data-path="${escapeHtml(data.path)}">View Changes</button>`;
     }
 
     if (data.verified && !data.needs_reverification) {
-      actionsHtml += `<button class="btn fc-btn undo-btn" data-path="${data.path}" style="background:var(--bg-mid); color:var(--text-mid); border: 1px solid var(--border-soft);">Undo</button>`;
+      actionsHtml += `<button class="btn fc-btn undo-btn" data-path="${escapeHtml(data.path)}" style="background:var(--bg-mid); color:var(--text-mid); border: 1px solid var(--border-soft);">Undo</button>`;
     } else {
-      actionsHtml += `<button class="btn fc-btn primary mark-btn" data-path="${data.path}">Mark Verified</button>`;
+      actionsHtml += `<button class="btn fc-btn primary mark-btn" data-path="${escapeHtml(data.path)}">Mark Verified</button>`;
     }
 
     let countText = "";
@@ -208,7 +208,7 @@ function renderTree(treeNode, container, filterText, filterStatus) {
 
                 ${iconHtml}
                 <div class="node-info">
-                    <span class="node-name">${data.name}</span>
+                    <span class="node-name">${escapeHtml(data.name)}</span>
                     <span class="node-count">${countText}</span>
                     ${getStatusBadge(data, stats)}
                 </div>
@@ -245,12 +245,12 @@ function renderTree(treeNode, container, filterText, filterStatus) {
                     <div class="file-path-row">
                         <div style="display:flex; align-items:center; gap:8px;">
                             <span style="color:var(--text-dim);">${ICON_FILE}</span>
-                            <span class="file-path-text">${f.name}</span>
+                            <span class="file-path-text">${escapeHtml(f.name)}</span>
                         </div>
                         <div class="file-path-actions">
-                            <button class="btn fc-btn action-copy" onclick="copyInline(this, '${f.name.replace(/'/g, "\\'")}'); event.stopPropagation();" title="Copy Filename" style="font-size: 11px; padding: 2px 8px; color:var(--text-mid); border: 1px solid var(--border-soft);">Filename</button>
-                            <button class="btn fc-btn action-copy" onclick="copyInline(this, '${absPath.replace(/\\/g, "\\\\").replace(/'/g, "\\'")}'); event.stopPropagation();" title="Copy Path" style="font-size: 11px; padding: 2px 8px; color:var(--text-mid); border: 1px solid var(--border-soft);">Path</button>
-                            <a href="pixels://open/?${escapedPath}" class="btn" title="Open File">Open</a>
+                            <button class="btn fc-btn action-copy" data-copy="${escapeHtml(f.name)}" title="Copy Filename" style="font-size: 11px; padding: 2px 8px; color:var(--text-mid); border: 1px solid var(--border-soft);">Filename</button>
+                            <button class="btn fc-btn action-copy" data-copy="${escapeHtml(absPath)}" title="Copy Path" style="font-size: 11px; padding: 2px 8px; color:var(--text-mid); border: 1px solid var(--border-soft);">Path</button>
+                            <a href="pixels://open/?${escapedPath}" class="btn action-open-link" title="Open File">Open</a>
                         </div>
                     </div>
                 `;
@@ -289,6 +289,17 @@ function renderTree(treeNode, container, filterText, filterStatus) {
       });
     }
 
+    nodeEl.querySelectorAll(".action-copy").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (btn.dataset.copy !== undefined) {
+          copyInline(btn, btn.dataset.copy);
+        }
+      });
+    });
+    nodeEl.querySelectorAll(".action-open-link").forEach((link) => {
+      link.addEventListener("click", (e) => e.stopPropagation());
+    });
     const markBtn = nodeEl.querySelector(".mark-btn");
     if (markBtn)
       markBtn.addEventListener("click", () => markVerified(data.path));

@@ -48,11 +48,11 @@ function generateCardHtml(r) {
           <button type="button" class="burst-frame-pill ${isPrimary ? "primary" : ""}"
                   data-card-id="${cleanCardId}"
                   data-idx="${idx}"
-                  data-filepath="${fp.replace(/"/g, "&quot;")}"
-                  data-filename="${fn.replace(/"/g, "&quot;")}"
-                  data-thumb="${tb.replace(/"/g, "&quot;")}"
-                  title="${folderLeaf ? `[${folderLeaf}] ` : ""}${fn} (Click to inspect frame &amp; thumbnail)">
-            <span class="burst-frame-idx">#${idx + 1}</span> ${displayLabel}
+                  data-filepath="${escapeHtml(fp)}"
+                  data-filename="${escapeHtml(fn)}"
+                  data-thumb="${escapeHtml(tb)}"
+                  title="${folderLeaf ? `[${escapeHtml(folderLeaf)}] ` : ""}${escapeHtml(fn)} (Click to inspect frame &amp; thumbnail)">
+            <span class="burst-frame-idx">#${idx + 1}</span> ${escapeHtml(displayLabel)}
           </button>
         `;
         })
@@ -130,10 +130,10 @@ function generateCardHtml(r) {
     (r.related_thumbnails && r.related_thumbnails.find((t) => t)) ||
     "";
   if (initialThumb) {
-    thumbHtml = `<img src="${initialThumb}" class="fc-thumb-single" loading="lazy">`;
+    thumbHtml = `<img src="${escapeHtml(initialThumb)}" class="fc-thumb-single" loading="lazy">`;
     studioThumbHtml = `
       <div class="pq-studio-thumb-wrap">
-        <img src="${initialThumb}" class="pq-studio-thumb-img" loading="lazy" title="Media Preview">
+        <img src="${escapeHtml(initialThumb)}" class="pq-studio-thumb-img" loading="lazy" title="Media Preview">
       </div>
     `;
   } else if (r.related_thumbnails && r.related_thumbnails.length > 0) {
@@ -143,7 +143,7 @@ function generateCardHtml(r) {
           .slice(0, 4)
           .map((t) =>
             t
-              ? `<img src="${t}" style="width:55px; height:55px; object-fit:cover; border-radius:4px;" loading="lazy">`
+              ? `<img src="${escapeHtml(t)}" style="width:55px; height:55px; object-fit:cover; border-radius:4px;" loading="lazy">`
               : "",
           )
           .join("")}
@@ -151,7 +151,7 @@ function generateCardHtml(r) {
     `;
     studioThumbHtml = `
       <div class="pq-studio-thumb-wrap">
-        <img src="${r.related_thumbnails[0]}" class="pq-studio-thumb-img" loading="lazy">
+        <img src="${escapeHtml(r.related_thumbnails[0])}" class="pq-studio-thumb-img" loading="lazy">
       </div>
     `;
   } else if (r.engine_id === "E4 Folder Structure") {
@@ -206,20 +206,20 @@ function generateCardHtml(r) {
   let quickFixBtn = "";
   const fullScript = getQuickFixCommand(r.remediation_command);
   if (fullScript) {
-    quickFixBtn = `<button class="btn fc-btn info action-copy" data-copy="${fullScript.replace(/"/g, "&quot;")}"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="margin-right: 4px;"><path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path></svg> Copy Fix</button>`;
+    quickFixBtn = `<button class="btn fc-btn info action-copy" data-copy="${escapeHtml(fullScript)}"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="margin-right: 4px;"><path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path></svg> Copy Fix</button>`;
   }
 
   let actionHtml = "";
   if (!st) {
     actionHtml = `
       ${quickFixBtn}
-      <button class="btn fc-btn success action-reviewed" data-id="${r.id}">Mark Reviewed</button>
-      <button class="btn fc-btn warn action-fp" data-id="${r.id}">Mark False-Positive</button>
+      <button class="btn fc-btn success action-reviewed" data-id="${escapeHtml(r.id)}">Mark Reviewed</button>
+      <button class="btn fc-btn warn action-fp" data-id="${escapeHtml(r.id)}">Mark False-Positive</button>
     `;
   } else {
     actionHtml = `
       ${quickFixBtn}
-      <button class="btn fc-btn action-reset" data-id="${r.id}">Reset</button>
+      <button class="btn fc-btn action-reset" data-id="${escapeHtml(r.id)}">Reset</button>
     `;
   }
 
@@ -229,8 +229,8 @@ function generateCardHtml(r) {
     <div class="${cardClass}" id="card-${cleanCardId}">
       <div class="fc-header">
         <div class="fc-badges">
-          <span class="badge ${r.severity}">${r.severity}</span>
-          <span class="fc-engine-badge">${r.engine_id}</span>
+          <span class="badge ${escapeHtml(r.severity)}">${escapeHtml(r.severity)}</span>
+          <span class="fc-engine-badge">${escapeHtml(r.engine_id)}</span>
           ${extBadge}
         </div>
         <div class="fc-actions">
@@ -243,7 +243,7 @@ function generateCardHtml(r) {
           <div class="fc-wing-header">
             <span class="fc-wing-tag problem">The Problem</span>
           </div>
-          <h3 class="fc-title" style="margin: 0 0 6px 0;">${(r.description || "").replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g, (m) => formatPrettyDate(m))}</h3>
+          <h3 class="fc-title" style="margin: 0 0 6px 0;">${escapeHtml(r.description || "").replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g, (m) => formatPrettyDate(m))}</h3>
           <div class="fc-paths">
             ${r.filepath ? renderPathWithButtons(r.filepath, r.related_filepaths, r.remediation_command, r.engine_id, r.evidence_actual) : renderFolderOnlyWithButtons(r.folder)}
             ${relatedHtml}

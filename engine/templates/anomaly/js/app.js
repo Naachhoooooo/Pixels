@@ -1,12 +1,3 @@
-function escapeHtml(str) {
-  return String(str ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
-
 function setupFavicon() {
   const link = document.getElementById("app-favicon");
   const assets = window.LOGO_ASSETS || {};
@@ -335,7 +326,8 @@ function renderTriageStateView() {
       fullRow || {
         id: id,
         engine_id: saved.engine_id,
-        filepath: saved.filepath,
+        filepath: saved.filepath || "",
+        folder: saved.folder || "",
         description: saved.description,
         severity: saved.severity || "info", // Default for suppressed historicals
         thumbnail_path: saved.thumbnail_path || "",
@@ -364,14 +356,14 @@ function renderTriageStateView() {
       "E3 Geolocation",
       "E4 Folder Structure",
       "E5 Metadata Integrity",
-      "E6 Sequence Breaks",
+      "E6 Sequence Break",
       "E7 Scattered Dates",
     ];
     const curVal = state.engineFilter || "all";
     let optHtml = `<option value="all" ${curVal === "all" ? "selected" : ""}>All Engines (${rows.length})</option>`;
     knownEngines.forEach((eng) => {
       const c = engineCounts[eng] || 0;
-      optHtml += `<option value="${eng}" ${curVal === eng ? "selected" : ""}>${eng} (${c})</option>`;
+      optHtml += `<option value="${escapeHtml(eng)}" ${curVal === eng ? "selected" : ""}>${escapeHtml(eng)} (${c})</option>`;
     });
     engSelectEl.innerHTML = optHtml;
   }
@@ -793,9 +785,14 @@ function attachCardEventListeners(container, rowsSource) {
       const row =
         (rowsSource || []).find((x) => x.id === btn.dataset.id) ||
         ALL_ROWS.find((x) => x.id === btn.dataset.id);
-      if (row) setStatus(btn.dataset.id, "reviewed", row);
-      showToast("Marked as Reviewed", "info");
-      if (currentView === "pending-queue") renderPendingQueueView();
+      if (row) {
+        const useMilestone =
+          currentView === "pending-queue" &&
+          typeof checkEngineCompletionMilestone === "function";
+        setStatus(btn.dataset.id, "reviewed", row, { skipRender: useMilestone });
+        showToast("Marked as Reviewed", "info");
+        if (useMilestone) checkEngineCompletionMilestone(row.engine_id);
+      }
     });
   });
 
@@ -805,9 +802,14 @@ function attachCardEventListeners(container, rowsSource) {
       const row =
         (rowsSource || []).find((x) => x.id === btn.dataset.id) ||
         ALL_ROWS.find((x) => x.id === btn.dataset.id);
-      if (row) setStatus(btn.dataset.id, "false-positive", row);
-      showToast("Marked as False-Positive", "warn");
-      if (currentView === "pending-queue") renderPendingQueueView();
+      if (row) {
+        const useMilestone =
+          currentView === "pending-queue" &&
+          typeof checkEngineCompletionMilestone === "function";
+        setStatus(btn.dataset.id, "false-positive", row, { skipRender: useMilestone });
+        showToast("Marked as False-Positive", "warn");
+        if (useMilestone) checkEngineCompletionMilestone(row.engine_id);
+      }
     });
   });
 
@@ -819,7 +821,6 @@ function attachCardEventListeners(container, rowsSource) {
         ALL_ROWS.find((x) => x.id === btn.dataset.id);
       if (row) setStatus(btn.dataset.id, null, row);
       showToast("Reset review state", "info");
-      if (currentView === "pending-queue") renderPendingQueueView();
     });
   });
 }

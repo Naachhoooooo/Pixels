@@ -1,0 +1,112 @@
+{
+  "version": 1,
+  "updated": "2026-12-25",
+  "notes": "Lightweight overview of mobile devices encountered in D:\\RClone - Active. Update manually when free or when a device shows unreliable metadata.",
+  "user_devices": {
+    "Pixel 3": {
+      "role": "Primary (earlier; replaced by SM-A320F)",
+      "reliability": "high",
+      "notes": "Filenames are UTC; EXIF is +05:30 IST. Motion Photo .LS.mp4 clips reliable with -api QuickTimeUTC=1."
+    },
+    "SM-A320F": {
+      "device_name": "Samsung Galaxy A3 (2017)",
+      "role": "Primary (between Pixel 3 and Galaxy S22)",
+      "reliability": "high",
+      "notes": "User's phone between Pixel 3 and SM-S901E."
+    },
+    "SM-S901E": {
+      "device_name": "Samsung Galaxy S22",
+      "role": "Primary (between SM-A320F and iPhone 14)",
+      "reliability": "high",
+      "notes": "Clean Samsung +05:30 EXIF and GPS."
+    },
+    "iPhone 14": {
+      "role": "Primary (replaced Galaxy S22); note: a few media also came from a friend's iPhone 14",
+      "reliability": "high",
+      "notes": "Accurate +05:30 EXIF and GPS; watch for QuickTimeUTC=1 and AirDrop/export atom splits on .MOV."
+    },
+    "EB2101": {
+      "device_name": "OnePlus Nord CE 5G",
+      "role": "Secondary mobile (current)",
+      "reliability": "high",
+      "notes": "User's current secondary device."
+    }
+  },
+  "friend_devices": {
+    "Joseph": {
+      "previous": "iPhone 12",
+      "current": "iPhone 16 Pro",
+      "reliability": "high",
+      "notes": "Direct AirDrop/shares keep good EXIF; check QuickTimeUTC=1 on .MOV."
+    },
+    "Ramjith": {
+      "previous": "Samsung Galaxy A31 (SM-A315F)",
+      "current": "Galaxy S23",
+      "other_sources": [
+        "OnePlus Nord (AC2001)"
+      ],
+      "reliability": "high",
+      "notes": "Clean +05:30 EXIF and GPS; FileModifyDate may reflect later PC/cloud copy. Also shared OnePlus Nord (AC2001) hill/valley photos."
+    },
+    "Hashir": {
+      "previous": "iPhone XS",
+      "current": "iPhone 17",
+      "reliability": "medium",
+      "notes": "Portion of iPhone XS library present; AirDrop/WhatsApp transfers can drop GPS or shift QuickTime atoms."
+    },
+    "Hrithin": {
+      "previous": null,
+      "current": "iPhone 14 Plus",
+      "reliability": "high",
+      "notes": "Standard iOS HEIC/MOV metadata."
+    },
+    "Adikesav": {
+      "previous": [
+        "realme 6",
+        "iPhone XR"
+      ],
+      "current": "iPhone 14 Pro",
+      "reliability": "medium",
+      "notes": "Progression: realme 6 -> iPhone XR -> iPhone 14 Pro. Older realme captures may lack timezone offsets; iPhone XR/14 Pro are reliable."
+    },
+    "Abin": {
+      "previous": null,
+      "current": "iPhone 8",
+      "reliability": "high",
+      "notes": "Standard iOS metadata."
+    },
+    "Kiran": {
+      "previous": null,
+      "current": "iPhone 13",
+      "reliability": "high",
+      "notes": "Standard iOS metadata."
+    },
+    "Aswanth": {
+      "previous": null,
+      "current": "iPhone X",
+      "reliability": "high",
+      "notes": "Standard iOS metadata."
+    },
+    "Hiran": {
+      "previous": "Samsung Galaxy A53 5G (SM-A536E)",
+      "current": "iPhone X",
+      "reliability": "high",
+      "notes": "Switched from Galaxy A53 5G to iPhone X."
+    }
+  },
+  "demo_or_showroom_devices": {
+    "OnePlus 11 5G": {
+      "notes": "Showcase / showroom demo piece (store test shots)."
+    },
+    "OnePlus 11R 5G": {
+      "notes": "Showcase / showroom demo piece (store test shots)."
+    },
+    "OnePlus 9RT 5G": {
+      "notes": "Showcase / showroom demo piece (store test shots)."
+    }
+  },
+  "unassigned_found_models": {
+    "iPhone 13 Pro": { "device_hint": "Apple iPhone 13 Pro", "owner": "unknown", "notes": "Checked manually; owner unknown." },
+    "iPhone 11 Pro": { "device_hint": "Apple iPhone 11 Pro", "owner": "unknown", "notes": "Checked manually (2023-01-17 INOX); owner unknown." }
+  }
+}

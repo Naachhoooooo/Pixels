@@ -572,6 +572,13 @@
       "allow_bursts": true,
       "file_count": 25,
       "reason": "Yuva Dasara concert on 6 Oct 2024 continuing past midnight into 7 Oct 2024 early morning finale fireworks."
+    },
+    "Personal/VVIET 2022 - 2025/Banglore 7 - 8 Jan 2023 Hashir Hashim Zain Akshay": {
+      "type": "custom_window",
+      "start": "2023-01-07 21:00:00",
+      "end": "2023-01-08 23:59:59",
+      "file_count": 21,
+      "reason": "Overnight train trip from Mysuru Junction (7 Jan 22:13) to Bengaluru (8 Jan morning) for football match with Hashir, Hashim, Zain, and Akshay."
     }
   }
 }

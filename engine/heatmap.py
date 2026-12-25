@@ -194,7 +194,14 @@ def generate_heatmap(scan_csv, anomaly_csv, output_path, quiet: bool = False):
             )
             pills_html.append(btn)
         engine_pills_html = "\n".join(pills_html)
-        engine_data_json = json.dumps(engine_data)
+        engine_data_json = (
+            json.dumps(engine_data)
+            .replace("<", "\\u003c")
+            .replace(">", "\\u003e")
+            .replace("&", "\\u0026")
+            .replace("\u2028", "\\u2028")
+            .replace("\u2029", "\\u2029")
+        )
 
         templates_dir = os.path.join(os.path.dirname(__file__), "templates")
         template_path = os.path.join(templates_dir, "heatmap", "heatmap.html")

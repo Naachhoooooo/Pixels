@@ -3,6 +3,7 @@
 import os
 import sys
 import json
+import tempfile
 import time
 import hashlib
 import argparse
@@ -91,19 +92,72 @@ class ManifestTracker:
                 self.state = {}
 
     def save(self):
+        tmp_path = None
         try:
-            with open(self.manifest_path, 'w', encoding='utf-8') as f:
-                json.dump(self.state, f, indent=2, ensure_ascii=False)
+            parent_dir = os.path.dirname(os.path.abspath(self.manifest_path))
+            os.makedirs(parent_dir, exist_ok=True)
+            with tempfile.NamedTemporaryFile(
+                mode="w",
+                encoding="utf-8",
+                dir=parent_dir,
+                prefix=".manifest_",
+                suffix=".tmp",
+                delete=False,
+            ) as tf:
+                tmp_path = tf.name
+                json.dump(self.state, tf, indent=2, ensure_ascii=False)
+                tf.flush()
+                os.fsync(tf.fileno())
+            os.replace(tmp_path, self.manifest_path)
         except Exception as e:
             log.error(f"Failed to save manifest: {e}")
+        finally:
+            if tmp_path and os.path.exists(tmp_path):
+                try:
+                    os.remove(tmp_path)
+                except Exception:
+                    pass
 
     def update_from_scan(self, folders_data: dict, scan_dir: str):
         """
         folders_data: { relative_folder_path: { files: [{"name": .., "hash": .., "size": ..}] } }
         """
-        # Check actual existence on disk to avoid false 'removed' flags
-        for f in self.state.values():
-            if os.path.isdir(os.path.join(scan_dir, f['path'])):
+        # Build canonical casing lookup from current disk scan (prevents Windows NTFS case-only duplicate keys)
+        scanned_norm_to_actual: dict[str, str] = {}
+        for rel in folders_data.keys():
+            scanned_norm_to_actual[rel.lower()] = rel
+            if rel != 'root':
+                parts = rel.split('/')
+                for i in range(1, len(parts)):
+                    parent = '/'.join(parts[:i])
+                    scanned_norm_to_actual.setdefault(parent.lower(), parent)
+
+        for old_key in list(self.state.keys()):
+            old_f = self.state.get(old_key)
+            if not isinstance(old_f, dict):
+                continue
+            actual_key = scanned_norm_to_actual.get(old_key.lower())
+            if actual_key and actual_key != old_key:
+                if actual_key not in self.state:
+                    old_f['path'] = actual_key
+                    old_f['name'] = os.path.basename(actual_key) or actual_key
+                    old_f['removed'] = False
+                    self.state[actual_key] = old_f
+                else:
+                    target_f = self.state[actual_key]
+                    if not target_f.get('verified') and old_f.get('verified'):
+                        for attr in ('verified', 'last_verified', 'last_verified_fingerprint', 'last_verified_children', 'needs_reverification'):
+                            target_f[attr] = old_f.get(attr)
+                del self.state[old_key]
+
+        # Check actual existence on disk (and exact canonical casing when present)
+        for key, f in self.state.items():
+            actual_key = scanned_norm_to_actual.get(key.lower())
+            if actual_key == key:
+                f['removed'] = False
+            elif actual_key and actual_key != key:
+                f['removed'] = True
+            elif os.path.isdir(os.path.join(scan_dir, f['path'])):
                 f['removed'] = False
             else:
                 f['removed'] = True
@@ -201,6 +255,22 @@ class ManifestTracker:
                 else:
                     self.state[parent]["is_leaf"] = False
 
+def _safe_json_for_html(raw_json: str) -> str:
+    """Validate and escape JSON for safe embedding inside HTML <script> tags."""
+    try:
+        parsed = json.loads(raw_json)
+    except Exception:
+        parsed = {}
+    return (
+        json.dumps(parsed, ensure_ascii=False)
+        .replace("<", "\\u003c")
+        .replace(">", "\\u003e")
+        .replace("&", "\\u0026")
+        .replace("\u2028", "\\u2028")
+        .replace("\u2029", "\\u2029")
+    )
+
+
 def generate_html(manifest_path: str, output_path: str, scan_dir: str = ""):
     script_dir = os.path.dirname(os.path.abspath(__file__))
     templates_dir = os.path.join(script_dir, 'templates')
@@ -270,10 +340,11 @@ def generate_html(manifest_path: str, output_path: str, scan_dir: str = ""):
         log.error(f"Template not found: {e}. Ensure the 'templates' directory exists.")
         sys.exit(1)
 
+    safe_scan_dir = json.dumps(scan_dir.replace('\\', '/')).replace('<', '\\u003c').replace('>', '\\u003e').replace('&', '\\u0026')[1:-1]
     html = html.replace('__STYLE_CSS__', style)
     html = html.replace('__APP_JS__', app)
-    html = html.replace('__MANIFEST_DATA__', manifest_json)
-    html = html.replace('__SCAN_DIR__', scan_dir.replace('\\', '/'))
+    html = html.replace('__MANIFEST_DATA__', _safe_json_for_html(manifest_json))
+    html = html.replace('__SCAN_DIR__', safe_scan_dir)
     
     os.makedirs(os.path.dirname(output_path), exist_ok=True)
     with open(output_path, 'w', encoding='utf-8') as f:
@@ -307,7 +378,7 @@ def run_verification(scan_dir: str, manifest_path: str, output_html: str, worker
         for child in folder.get('children', []):
             key_dir = 'root' if rel_path == '.' else rel_path
             key = child['name'] if key_dir == 'root' else f"{key_dir}/{child['name']}"
-            file_cache[key] = child
+            file_cache[key.lower()] = child
 
     # Group by relative folder - initialize with all discovered directories
     folders_data = defaultdict(lambda: {'files': []})
@@ -327,7 +398,7 @@ def run_verification(scan_dir: str, manifest_path: str, output_html: str, worker
     ) as progress:
         task = progress.add_task("Verifying", total=total, verified=0, total_folders=total_folders)
         with ThreadPoolExecutor(max_workers=workers) as executor:
-            future_to_path = {executor.submit(hash_file, p, file_cache.get(p.name if os.path.relpath(p.parent, scan_dir).replace('\\', '/') == '.' else f"{os.path.relpath(p.parent, scan_dir).replace('\\', '/')}/{p.name}")): p for p in files}
+            future_to_path = {executor.submit(hash_file, p, file_cache.get((p.name if os.path.relpath(p.parent, scan_dir).replace('\\', '/') == '.' else f"{os.path.relpath(p.parent, scan_dir).replace('\\', '/')}/{p.name}").lower())): p for p in files}
             
             for future in as_completed(future_to_path):
                 p = future_to_path[future]

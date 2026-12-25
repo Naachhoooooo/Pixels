@@ -9,58 +9,56 @@ description: >-
 
 # Project Pixels: Anomaly Triage & Engine Remediation Runbook
 
-Use this skill whenever `python d:\Projects\Pixels\engine\run.py` finishes and you need to systematically triage, classify, and propose safe remediations for the generated `reports/anomaly report *.csv`.
+Use this skill whenever `python d:\Projects\Pixels\engine\run.py` finishes and you need to systematically triage, classify, and propose safe remediations using **maximum available data** across `reports/` and `engine/`.
 
-Always follow the Prime Directives in [`AGENTS.md`](../../AGENTS.md): **never modify or view media in `D:\RClone - Active` without explicit user approval**, and put all data tables, path rosters, diffs, and PowerShell commands in an **IDE Markdown Artifact**.
-
----
-
-## 1. Triage Order of Operations
-
-Always work top-down by **signal-to-noise ratio** and **severity**:
-
-1. **Locate Latest Report**:
-   Sort `d:\Projects\Pixels\reports\anomaly report *.csv` and `scan full *.csv` by `LastWriteTime` descending. Never hardcode report timestamps.
-2. **Check Governance Drift First**:
-   Before blaming media files, check whether findings are caused by:
-   - Stale or missing paths in `engine/intended.json` (folders renamed or moved on disk).
-   - Unmatched keys in `engine/triage_state.json` (decisions exported from the HTML Analyst Console).
-   - Missing folders in `engine/exclude_folders.json` (e.g. archival data dumps that shouldn't be scanned).
-3. **Triage High Severity First (E1 -> E3 -> E2 -> E5)**:
-   - **E1 High ($>30$d drift)**: Check whether the folder name has a typo (e.g. wrong year), the files belong to another existing event folder (`find_matching_event_folder`), or a video has a QuickTime atom split (handoff to `pixels-metadata-repair`).
-   - **E3 High (GPS Noise & Impossible Travel)**:
-     - *Impossible travel ($\le 60$s apart on a trip)*: Usually stale GPS cache snapping during highway/train transit — verify timestamps & coordinates in `scan full *.csv`, then mark as false positive if on an active route.
-     - *Single absurd coordinate (e.g. 1,800 km away in 25 min)*: Confirm which of the two files is the outlier vs. folder majority cluster! Never blindly strip GPS from the second file if the *first* file is the bad coordinate.
-   - **E2 High / E5 High**: Filename vs. EXIF conflict $>60$d or 3-way conflict (`Filename != EXIF != Folder`). Cross-check camera sequence neighbors in `scan full *.csv` before proposing ExifTool writes or renames.
-4. **Triage Medium & Low Clusters**:
-   - **E1 Low ($\le 2$d)**: Check if real-world outing ran past midnight (`overnight_event` / `multi_day_trip` in `intended.json`).
-   - **E3 Medium (Minority GPS clusters)**: Often multi-city trips (`Goa`, `Munnar`, `Mysore`, `iPhone Data` dumps) where legitimate travel spans $>100\text{ km}$. Confirm route vs. genuinely misfiled photos.
-   - **E4 Folder Structure**:
-     - *Mixed non-media*: Propose moving PDFs/docs out of media folders into `Documents/` or archive storage.
-     - *Deep leaf / Thin folders*: Propose merging or flattening after checking `folders tree *.txt`.
-     - *Overlapping siblings*: Expected for generic buckets like `Organize\Mysore` vs. `Organize\Snapchat`.
-   - **E5 Batch-Export ($\ge 5$ files sharing exact second)**: Distinguish WhatsApp/Snapchat re-saves (`false-positive` in `triage_state.json`) from genuine stripped camera timestamps (`12:00:00` placeholders needing sequence interpolation).
-   - **E6 Sequence & Gap**: Catch-all folders (`>180`d, `>=3` gaps) and screenshot leaks (`Screenshot_*` inside camera folders). Propose isolating screenshots or organizing catch-alls via `pixels-library-organizer`.
-   - **E7 Scattered Dates**: Same-day files split across generic buckets (`PG`, `College`, `Hangouts`, `Family Others`, `Organize\*`). Group by `date_key` and hand off to `pixels-library-organizer`.
+Always follow [`AGENTS.md`](../../AGENTS.md): **never modify or view media in `D:\RClone - Active` without explicit user approval**, and put all data tables, path rosters, diffs, and PowerShell commands in an **IDE Markdown Artifact**.
 
 ---
 
-## 2. Governance Files & Safe Updates
+## 1. Maximum-Data Discovery Order
+
+Before diagnosing any single anomaly, auto-discover the **latest** artifacts in `d:\Projects\Pixels\reports\` by `LastWriteTime` descending:
+1. `anomaly report *.csv` — E1–E7 findings, severities, and 12-char SHA-1 anomaly IDs.
+2. `scan full *.csv` — full library metadata (`DateTimeOriginal`, `MediaCreateDate`, `CreateDate`, `GPSDateStamp`, `GPSPosition`, `status`).
+3. `scan no date *.csv` & `scan no gps *.csv` — missing-metadata rosters.
+4. `folders index *.json` & `folders tree *.txt` / `.json` — $O(1)$ album hierarchy, spans, and item counts (plus `scripts/inspect_folder.py` and `scripts/hasher.py` for read-only folder checks and SHA-256 pre-hashes).
+5. Governance & telemetry files in `d:\Projects\Pixels\engine\`: `intended.json`, `triage_state.json`, `exclude_folders.json` (keep `Afiya's Data` & `Old memories (20es)` unbothered while keeping their CSV telemetry), `devices.json`, `places.json`, `metrics_history.json`, `resolved_baseline.json`, and `manifest.json` (excluding `people.json`).
+
+---
+
+## 2. Triage Order of Operations
+
+1. **Check Governance Drift First**:
+   - Stale or renamed paths in `engine/intended.json` (update keys immediately whenever a folder is renamed).
+   - Newer `~/Downloads/triage_state*.json` or `manifest*.json` awaiting `run.py` auto-import.
+   - Missing archival dumps in `engine/exclude_folders.json`.
+2. **High Severity First (`E1 -> E3 -> E2 -> E5`)**:
+   - **E1 High ($>30$d)**: Check for folder year typos, genuine misfiling (`folders index *.json`), or QuickTime atom splits (`pixels-metadata-repair`).
+   - **E3 High (GPS Noise & Impossible Travel)**: Verify decimal coordinates (`exiftool -n`) and `scan full *.csv` neighbors. Distinguish stale cell-tower/GPS snaps on transit routes (`false-positive`) from genuine wrong-city outliers.
+   - **E2 High / E5 High**: Cross-check camera sequence (`IMG_XXXX`), burned-in visual clues (`pixels-visual-analysis`), and `scan full *.csv` before proposing ExifTool writes or renames (`pixels-renaming`).
+3. **Medium & Low Clusters**:
+   - **E1 Low ($\le 2$d)**: Check if real-world outing started before midnight or extended past midnight:
+     - Use **`overnight_event`** (`extend_to`) when an event extends past `23:59:59` into the next morning.
+     - Use **`custom_window`** (`start` + `end` with `HH:MM:SS`) when an overnight trip **starts the evening before** the folder's stated date (e.g., `2023-01-07 21:00:00` to `2023-01-08 23:59:59`).
+   - **E4 / E5 / E6 / E7**: Hand off catch-alls, screenshot leaks, and scattered dates to `pixels-library-organizer`.
+
+---
+
+## 3. Governance Files & `pixels://` Protocol
 
 ### `engine/intended.json`
-- Keys are forward-slash paths relative to `D:\RClone - Active` (e.g. `"Personal/VVIET 2022 - 2025/Chamundi 7 Oct 2023"`).
-- Always provide explicit `start`/`end` with timestamps (`HH:MM:SS`) for `single_event`, `custom_window`, and `extended_event`, and `extend_to` (`YYYY-MM-DD HH:MM:SS`) for `overnight_event` and `multi_day_trip`.
-- Verify every key exists on disk under `D:\RClone - Active` before committing rules.
+- Keys are forward-slash paths relative to `D:\RClone - Active` (e.g. `"Personal/VVIET 2022 - 2025/Banglore 7 - 8 Jan 2023 Hashir Hashim Zain Akshay"`).
+- Always include explicit timestamps (`HH:MM:SS`) on `start`/`end`/`extend_to`, optional `allow_bursts: true`, `file_count`, and a concise `reason`.
+- Verify every key resolves to an existing directory under `D:\RClone - Active`.
 
-### `engine/triage_state.json` & Analyst Console (`pixels://`)
-- Decisions exported from `anomaly report *.html` download to `~/Downloads/triage_state*.json` and are auto-imported on the next `python run.py`.
-- Both `<engine_id>::<filepath>` keys and 12-char SHA-1 anomaly IDs can represent false-positive suppressions.
-- Ensure the `pixels://` protocol handler (`engine/registry/install_pixels_protocol.ps1`) is installed when using one-click open/execute actions from the HTML dashboard; it enforces that all targets reside inside `D:\RClone - Active`.
+### `engine/triage_state.json` & `pixels://`
+- Supports both `<engine_id>::<filepath>` keys and 12-char SHA-1 anomaly IDs.
+- Verify `engine/registry/install_pixels_protocol.ps1` if HTML dashboard buttons fail to launch actions.
 
 ---
 
-## 3. Validation After Triage
+## 4. Validation After Triage
 
-1. Present all proposed file moves, ExifTool writes, `intended.json` edits, and `triage_state.json` updates in an **IDE Markdown Artifact** with `- [ ]` checklists.
-2. Execute only explicitly approved batches using `-LiteralPath` and SHA-256 pre-checks.
-3. Re-run `python d:\Projects\Pixels\engine\run.py` and confirm the targeted anomaly IDs drop to zero without introducing new drift.
+1. Present all proposed file moves, ExifTool writes, and governance edits in an **IDE Markdown Artifact** with `- [ ]` checklists.
+2. Execute only explicitly approved batches using `.ps1` scripts, `-LiteralPath`, and SHA-256 pre-checks.
+3. Re-run `python d:\Projects\Pixels\engine\run.py` and confirm targeted anomalies drop to zero.

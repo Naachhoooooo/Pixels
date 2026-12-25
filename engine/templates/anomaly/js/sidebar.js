@@ -3,7 +3,9 @@ function setupSidebar() {
   let globalPending = 0;
   let highPending = 0;
   let medLowPending = 0;
-  let globalTriaged = Object.keys(GLOBAL_STATE).length;
+  const autoFixedByEngine = (window.AUTO_FIXED_STATS && window.AUTO_FIXED_STATS.by_engine) || {};
+  const autoFixedTotal = Number((window.AUTO_FIXED_STATS && window.AUTO_FIXED_STATS.total_auto_fixed) || 0);
+  let globalTriaged = Object.keys(GLOBAL_STATE).length + autoFixedTotal;
 
   ALL_ROWS.forEach((r) => {
     if (!STATUS[r.id]) {
@@ -83,9 +85,9 @@ function setupSidebar() {
   sortedEngines.forEach(([engine, meta]) => {
     const engineRows = ALL_ROWS.filter((r) => r.engine_id === engine);
     const currentlyPending = engineRows.filter((r) => !STATUS[r.id]).length;
-    const triaged = Object.values(GLOBAL_STATE).filter(
-      (s) => s.engine_id === engine,
-    ).length;
+    const triaged =
+      Object.values(GLOBAL_STATE).filter((s) => s.engine_id === engine).length +
+      Number(autoFixedByEngine[engine] || 0);
     const realTotal = currentlyPending + triaged;
     let progress = 100;
     if (realTotal > 0) {

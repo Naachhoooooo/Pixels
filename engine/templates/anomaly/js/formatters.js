@@ -29,7 +29,7 @@ function renderPathWithButtons(
     if (destMatch && destMatch[1]) {
       const targetPath = destMatch[1].replace(/\\+$/, "");
       const targetLeaf = targetPath.split(/[\\/]/).pop();
-      targetFolderBtn = `\n        <a href="pixels://folder/?${encodeURIComponent(targetPath)}" class="btn fc-btn action-target-folder" title="Open suggested matching folder: ${targetLeaf.replace(/"/g, "&quot;")}">Target Folder</a>`;
+      targetFolderBtn = `\n        <a href="pixels://folder/?${encodeURIComponent(targetPath)}" class="btn fc-btn action-target-folder" title="Open suggested matching folder: ${escapeHtml(targetLeaf)}">Target Folder</a>`;
     }
   }
 
@@ -50,21 +50,21 @@ function renderPathWithButtons(
 
   return `
     <div class="file-path-card">
-      <div class="file-path-folder-row" title="${folderPath}">
+      <div class="file-path-folder-row" title="${escapeHtml(folderPath)}">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
-        <span>${folderPath}\\</span>
+        <span>${escapeHtml(folderPath)}\\</span>
       </div>
       <div class="file-path-name-row">
-        <span class="file-path-hero-name" title="${basename}">
+        <span class="file-path-hero-name" title="${escapeHtml(basename)}">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
-          <span class="hero-name-text">${basename}</span>
+          <span class="hero-name-text">${escapeHtml(basename)}</span>
         </span>
       </div>
       <div class="file-path-toolbar">
-        <button class="btn fc-btn action-copy action-copy-filename" data-copy="${basename.replace(/"/g, "&quot;")}" title="Copy Filename">
+        <button class="btn fc-btn action-copy action-copy-filename" data-copy="${escapeHtml(basename)}" title="Copy Filename">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:3px;"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>Filename
         </button>
-        <button class="btn fc-btn action-copy action-copy-path" data-copy="${path.replace(/"/g, "&quot;")}" title="Copy Full Path">
+        <button class="btn fc-btn action-copy action-copy-path" data-copy="${escapeHtml(path)}" title="Copy Full Path">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:3px;"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>Path
         </button>
         <a href="pixels://folder/?${escapedAllPaths}" class="btn fc-btn action-folder" title="Reveal in File Explorer">Folder</a>
@@ -95,23 +95,23 @@ function renderFolderOnlyWithButtons(path) {
       ${
         parentPath
           ? `
-      <div class="file-path-folder-row" title="${parentPath}">
+      <div class="file-path-folder-row" title="${escapeHtml(parentPath)}">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
-        <span>${parentPath}\\</span>
+        <span>${escapeHtml(parentPath)}\\</span>
       </div>`
           : ""
       }
       <div class="file-path-name-row">
-        <span class="file-path-hero-name folder-hero-name" title="${folderName}">
+        <span class="file-path-hero-name folder-hero-name" title="${escapeHtml(folderName)}">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
-          <span class="hero-name-text">${folderName}</span>
+          <span class="hero-name-text">${escapeHtml(folderName)}</span>
         </span>
       </div>
       <div class="file-path-toolbar">
-        <button class="btn fc-btn action-copy action-copy-filename" data-copy="${folderName.replace(/"/g, "&quot;")}" title="Copy Folder Name">
+        <button class="btn fc-btn action-copy action-copy-filename" data-copy="${escapeHtml(folderName)}" title="Copy Folder Name">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:3px;"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>Folder Name
         </button>
-        <button class="btn fc-btn action-copy action-copy-path" data-copy="${path.replace(/"/g, "&quot;")}" title="Copy Full Path">
+        <button class="btn fc-btn action-copy action-copy-path" data-copy="${escapeHtml(path)}" title="Copy Full Path">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:3px;"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>Path
         </button>
         <a href="pixels://folder/?${escapedPath}" class="btn fc-btn action-folder" title="Reveal in File Explorer">
@@ -219,8 +219,13 @@ function prettyDateTime(dStr) {
 
 function formatEvidence(text) {
   if (!text) return "";
+  const sanitized = String(text)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
   return (
-    text
+    sanitized
 
       // E5 Integrity
       .replace(
@@ -244,7 +249,7 @@ function formatEvidence(text) {
             (__, fd) =>
               `<span class="ev-dim">folder</span> <span class="ev-pill err">${prettyDate(fd)}</span>`,
           )
-          .replace(/ & /g, ' <span class="ev-dim">&amp;</span> ');
+          .replace(/ &amp; /g, ' <span class="ev-dim">&amp;</span> ');
         return `<span class="ev-dim">EXIF is</span> <span class="ev-pill">${prettyDate(d1)}</span> <span class="ev-dim">vs</span> ${details}`;
       })
       .replace(
@@ -483,7 +488,7 @@ function renderRemediationConsoleHtml(r, cleanCardId, fallbackHtml = "") {
             return `
             <button class="rem-tab-btn ${i === 0 ? "active" : ""}" data-target-pane="pane-${cleanCardId}-${i}" data-card-id="${cleanCardId}">
               ${isRec ? '<span class="rem-tab-badge rec">Recommended</span>' : ""}
-              <span class="rem-tab-title">${item.label}</span>
+              <span class="rem-tab-title">${escapeHtml(item.label)}</span>
             </button>
           `;
           })
@@ -492,7 +497,7 @@ function renderRemediationConsoleHtml(r, cleanCardId, fallbackHtml = "") {
     `;
     const panesHtml = parsed.commands
       .map((item, i) => {
-        const safeCmd = item.cmd.replace(/"/g, "&quot;");
+        const safeCmd = escapeHtml(item.cmd);
         return `
           <div class="remediation-pane" id="pane-${cleanCardId}-${i}" style="${i > 0 ? "display:none;" : ""}">
             <div class="terminal-window">
@@ -516,7 +521,7 @@ function renderRemediationConsoleHtml(r, cleanCardId, fallbackHtml = "") {
 
   if (parsed.mode === "batch") {
     const allCmds = parsed.commands.map((c) => c.cmd);
-    const copyScript = allCmds.join(" ; ").replace(/"/g, "&quot;");
+    const copyScript = escapeHtml(allCmds.join(" ; "));
     const displayLines = allCmds
       .map((c) => `<span class="syn-prompt">$</span> ${highlightPowerShellCmd(c)}`)
       .join("\n");
@@ -534,9 +539,9 @@ function renderRemediationConsoleHtml(r, cleanCardId, fallbackHtml = "") {
   }
 
   const single = parsed.commands[0];
-  const safeCmd = single.cmd.replace(/"/g, "&quot;");
+  const safeCmd = escapeHtml(single.cmd);
   const labelHtml = single.label
-    ? `<div class="remediation-label">${single.label}</div>`
+    ? `<div class="remediation-label">${escapeHtml(single.label)}</div>`
     : "";
   return `
     <div class="remediation-group">

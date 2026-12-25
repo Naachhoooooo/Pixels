@@ -94,9 +94,9 @@ function renderStudioMediaStage(r, cleanCardId, ext) {
     mediaViewerHtml = `
       <div class="pq-studio-hero-viewer">
         <a href="pixels://open/?${escapedPath}" title="Click to open full media in default viewer" class="pq-studio-media-link">
-          <img src="${initialThumb}" class="pq-studio-hero-img" loading="lazy" alt="Media Preview" />
+          <img src="${escapeHtml(initialThumb)}" class="pq-studio-hero-img" loading="lazy" alt="Media Preview" />
           <div class="pq-studio-media-overlay">
-            <span class="pq-studio-format-pill">.${ext || "MEDIA"}</span>
+            <span class="pq-studio-format-pill">.${escapeHtml(ext || "MEDIA")}</span>
             <span class="pq-studio-expand-hint">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
               Open
@@ -109,7 +109,7 @@ function renderStudioMediaStage(r, cleanCardId, ext) {
     mediaViewerHtml = `
       <div class="pq-studio-hero-viewer pq-studio-doc-placeholder">
         <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
-        <span class="pq-studio-format-pill large">.${ext || "FILE"}</span>
+        <span class="pq-studio-format-pill large">.${escapeHtml(ext || "FILE")}</span>
         <span style="font-size: 11px; color: var(--text-dim); margin-top: 6px;">No preview thumbnail cached</span>
       </div>
     `;
@@ -137,7 +137,7 @@ function renderStudioForensicStage(r, cleanCardId, extBadge, engineCtx) {
     ? renderPathWithButtons(r.filepath, r.related_filepaths, r.remediation_command, r.engine_id, r.evidence_actual)
     : renderFolderOnlyWithButtons(r.folder);
 
-  const problemDesc = (r.description || "").replace(
+  const problemDesc = escapeHtml(r.description || "").replace(
     /\b(\d{4})-(\d{2})-(\d{2})\b/g,
     (m) => formatPrettyDate(m),
   );
@@ -188,8 +188,8 @@ function renderStudioForensicStage(r, cleanCardId, extBadge, engineCtx) {
       <!-- 1. Header Identity: Badges -->
       <div class="pq-studio-header-strip">
         <div class="pq-studio-badges">
-          <span class="badge ${r.severity}">${r.severity}</span>
-          <span class="fc-engine-badge">${r.engine_id}</span>
+          <span class="badge ${escapeHtml(r.severity)}">${escapeHtml(r.severity)}</span>
+          <span class="fc-engine-badge">${escapeHtml(r.engine_id)}</span>
           ${extBadge}
         </div>
       </div>

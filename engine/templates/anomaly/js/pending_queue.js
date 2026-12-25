@@ -97,7 +97,7 @@ function renderPendingQueueView() {
         <div class="pq-empty-title">${isFiltered ? "Phase Triaged!" : "All Anomaly Tasks Triaged!"}</div>
         <div class="pq-empty-desc">${
           isFiltered
-            ? `There are no remaining pending items in <strong>${pendingEngineFilter}</strong>.`
+            ? `There are no remaining pending items in <strong>${escapeHtml(pendingEngineFilter)}</strong>.`
             : 'There are no remaining pending items across any engine. Click "Download JSON" in the sidebar to export your triage decisions.'
         }</div>
         <div style="display: flex; gap: 10px; margin-top: 10px;">
@@ -167,7 +167,7 @@ function renderPendingQueueView() {
       (cur.folder || "").split(/[\\/]/).filter(Boolean).pop() ||
       (cur.filepath ? cur.filepath.split(/[\\/]/).slice(-2, -1)[0] : "") ||
       "Library";
-    breadcrumbEl.innerHTML = `<span class="pq-bc-engine">${engineShortName}</span><span class="pq-bc-sep">·</span><span class="pq-bc-folder" title="${folderLeaf}">${folderLeaf}</span><span class="pq-bc-sep">·</span><span class="pq-bc-rem">${pendingRows.length.toLocaleString()} remaining</span>`;
+    breadcrumbEl.innerHTML = `<span class="pq-bc-engine">${escapeHtml(engineShortName)}</span><span class="pq-bc-sep">·</span><span class="pq-bc-folder" title="${escapeHtml(folderLeaf)}">${escapeHtml(folderLeaf)}</span><span class="pq-bc-sep">·</span><span class="pq-bc-rem">${pendingRows.length.toLocaleString()} remaining</span>`;
   }
 
   if (sevDot) {
@@ -199,7 +199,7 @@ function renderPendingQueueView() {
     const fullScript = getQuickFixCommand(cur.remediation_command);
     if (fullScript) {
       copyFixHtml = `
-        <button class="btn pq-copy-fix-btn action-copy" data-copy="${fullScript.replace(/"/g, "&quot;")}" title="Copy recommended remediation PowerShell command">
+        <button class="btn pq-copy-fix-btn action-copy" data-copy="${escapeHtml(fullScript)}" title="Copy recommended remediation PowerShell command">
           <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path></svg>
           <span>Copy Fix</span>
         </button>
@@ -235,17 +235,15 @@ function renderPendingQueueView() {
       .getElementById("pq-reviewed-action")
       .addEventListener("click", () => {
         const engineBefore = cur.engine_id;
-        setStatus(cur.id, "reviewed", cur);
+        setStatus(cur.id, "reviewed", cur, { skipRender: true });
         showToast(`Marked #${pendingQueueIndex + 1} as Reviewed`, "info");
-        setupSidebar();
         checkEngineCompletionMilestone(engineBefore);
       });
 
     document.getElementById("pq-fp-action").addEventListener("click", () => {
       const engineBefore = cur.engine_id;
-      setStatus(cur.id, "false-positive", cur);
+      setStatus(cur.id, "false-positive", cur, { skipRender: true });
       showToast(`Marked #${pendingQueueIndex + 1} as False-Positive`, "warn");
-      setupSidebar();
       checkEngineCompletionMilestone(engineBefore);
     });
   }
@@ -286,39 +284,66 @@ function checkEngineCompletionMilestone(engineBefore) {
       ? ALL_ROWS.filter((r) => r.engine_id === nextEngine && !STATUS[r.id]).length
       : 0;
 
-    renderMilestoneScreen(engineBefore, nextEngine, nextEngineCount);
+    renderMilestoneScreen(engineBefore, nextEngine, nextEngineCount, remainingOverall);
   } else {
     pendingMilestoneDismissed = false;
     renderPendingQueueView();
   }
 }
 
-function renderMilestoneScreen(completedEngine, nextEngine, nextEngineCount) {
+function renderMilestoneScreen(completedEngine, nextEngine, nextEngineCount, remainingOverall) {
   const stage = document.getElementById("pq-inspector-stage");
   if (!stage) return;
 
   const shortNames = (typeof REMEDIATION_SHORT_NAMES !== "undefined")
     ? REMEDIATION_SHORT_NAMES
     : {};
+  const completedShortName = shortNames[completedEngine] || completedEngine;
   const nextShortName = nextEngine
     ? shortNames[nextEngine] || nextEngine
     : "Overview";
+
+  // Keep bottom dock & controls synchronized during the Milestone interstitial
+  const counterVal = document.getElementById("pq-dock-counter-val");
+  const sevDot = document.getElementById("pq-dock-sev-dot");
+  const breadcrumbEl = document.getElementById("pq-dock-breadcrumb");
+  const headerActions = document.getElementById("pq-header-actions");
+  const prevBtn = document.getElementById("pq-prev-btn");
+  const nextBtn = document.getElementById("pq-next-btn");
+  const prevEngBtn = document.getElementById("pq-prev-engine-btn");
+  const nextEngBtn = document.getElementById("pq-next-engine-btn");
+
+  if (counterVal) {
+    counterVal.innerHTML = `<span class="pq-cnt-cur">&#10003;</span><span class="pq-cnt-sep">/</span><span class="pq-cnt-tot">Done</span>`;
+  }
+  if (sevDot) sevDot.className = "pq-dock-sev-dot";
+  if (breadcrumbEl) {
+    breadcrumbEl.innerHTML = `<span class="pq-bc-engine">${escapeHtml(completedShortName)}</span><span class="pq-bc-sep">·</span><span class="pq-bc-folder">Phase Completed</span><span class="pq-bc-sep">·</span><span class="pq-bc-rem">${(remainingOverall || 0).toLocaleString()} remaining</span>`;
+  }
+  if (headerActions) headerActions.innerHTML = "";
+  if (prevBtn) prevBtn.disabled = true;
+  if (nextBtn) nextBtn.disabled = true;
+  if (prevEngBtn) prevEngBtn.disabled = true;
+  if (nextEngBtn) nextEngBtn.disabled = true;
+
+  renderPhaseRibbon(nextEngine);
+  updateControlsBar(remainingOverall || 0);
 
   stage.innerHTML = `
     <div class="pq-milestone-card glass-panel">
       <div class="pq-milestone-icon">🎉</div>
       <div class="pq-milestone-badge">Phase Completed</div>
-      <h2 class="pq-milestone-title">${completedEngine} Fully Triaged!</h2>
+      <h2 class="pq-milestone-title">${escapeHtml(completedEngine)} Fully Triaged!</h2>
       <p class="pq-milestone-desc">All anomalies in this engine phase have been successfully reviewed. You are proceeding through the library in clean forensic order.</p>
       ${
         nextEngine
           ? `
         <div class="pq-milestone-next-box">
           <span>Next Recommended Step:</span>
-          <strong>${nextShortName} (${nextEngineCount} pending)</strong>
+          <strong>${escapeHtml(nextShortName)} (${nextEngineCount} pending)</strong>
         </div>
         <button class="btn fc-btn success" id="pq-milestone-advance-btn" style="padding: 10px 24px; font-weight: 700; margin-top: 10px;">
-          Advance to ${nextShortName} ➔
+          Advance to ${escapeHtml(nextShortName)} ➔
         </button>
       `
           : `
@@ -333,11 +358,17 @@ function renderMilestoneScreen(completedEngine, nextEngine, nextEngineCount) {
   const btn = document.getElementById("pq-milestone-advance-btn");
   if (btn) {
     btn.addEventListener("click", () => {
-      pendingMilestoneDismissed = true;
+      pendingMilestoneDismissed = false;
       if (nextEngine && pendingEngineFilter !== "all") {
         pendingEngineFilter = nextEngine;
+        pendingQueueIndex = 0;
+      } else if (nextEngine) {
+        const pendingRows = getPendingRows();
+        const nextIdx = pendingRows.findIndex((r) => r.engine_id === nextEngine);
+        pendingQueueIndex = nextIdx >= 0 ? nextIdx : 0;
+      } else {
+        pendingQueueIndex = 0;
       }
-      pendingQueueIndex = 0;
       renderPendingQueueView();
     });
   }
@@ -365,10 +396,10 @@ function renderPhaseRibbon(currentEngine) {
 
     html += `
       <div class="pq-phase-pill ${isActive ? "active" : ""} ${isCompleted ? "completed" : ""}"
-           data-engine="${engine.replace(/"/g, "&quot;")}"
-           title="Step ${idx + 1}: ${engine} (${isCompleted ? "Completed" : `${engPending} pending`})">
+           data-engine="${escapeHtml(engine)}"
+           title="Step ${idx + 1}: ${escapeHtml(engine)} (${isCompleted ? "Completed" : `${engPending} pending`})">
         <span class="pq-phase-step">${isCompleted ? "✓" : idx + 1}</span>
-        <span class="pq-phase-name">${shortName}</span>
+        <span class="pq-phase-name">${escapeHtml(shortName)}</span>
         <span class="pq-phase-count">${isCompleted ? "Done" : engPending}</span>
       </div>
     `;

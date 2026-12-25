@@ -57,7 +57,7 @@ function showDiff(path) {
         typeLabel = "Modified";
       }
 
-      let detailsHtml = `<span style="opacity: 0.7;">${c.desc}</span>`;
+      let detailsHtml = `<span style="opacity: 0.7;">${escapeHtml(c.desc)}</span>`;
       if (c.type === "changed" && c.oldHash && c.newHash) {
         const oH = c.oldHash.substring(0, 8) + "...";
         const nH = c.newHash.substring(0, 8) + "...";
@@ -73,7 +73,7 @@ function showDiff(path) {
       }
 
       html += `<tr>
-                <td><strong>${c.name}</strong></td>
+                <td><strong>${escapeHtml(c.name)}</strong></td>
                 <td class="${className}">${typeLabel}</td>
                 <td>${detailsHtml}</td>
             </tr>`;

@@ -31,6 +31,18 @@ VIDEO_EXTS = {'.mp4', '.mov', '.m4v', '.3gp', '.avi'}
 IMAGE_EXTS = {'.jpg', '.jpeg', '.png', '.bmp', '.webp', '.heic', '.heif', '.gif', '.tif', '.tiff'}
 
 
+def _safe_json_for_html(obj) -> str:
+    """Serialize JSON safely for inline <script> blocks (prevents </script> breakout)."""
+    return (
+        json.dumps(obj)
+        .replace("<", "\\u003c")
+        .replace(">", "\\u003e")
+        .replace("&", "\\u0026")
+        .replace("\u2028", "\\u2028")
+        .replace("\u2029", "\\u2029")
+    )
+
+
 def _run_cancellable_popen(cmd: list[str], timeout_s: float, stop_event: threading.Event | None = None) -> tuple[int, bytes]:
     """Runs a silent subprocess that terminates immediately when stop_event is set."""
     creationflags = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
@@ -788,10 +800,21 @@ def collect_verification_stats(manifest_path: str | None) -> dict:
         log.warning(f"Failed to read manifest for verification stats ({manifest_path}): {e}")
         return result
 
-    for node in manifest.values():
+    deduped: dict[str, dict] = {}
+    for key, node in manifest.items():
         if not isinstance(node, dict) or node.get('removed'):
             continue
+        norm_key = str(node.get('path') or key).replace('\\', '/').lower()
+        existing = deduped.get(norm_key)
+        if existing is None:
+            deduped[norm_key] = node
+        else:
+            existing_ver = bool(existing.get('verified')) and not bool(existing.get('needs_reverification'))
+            cur_ver = bool(node.get('verified')) and not bool(node.get('needs_reverification'))
+            if cur_ver and not existing_ver:
+                deduped[norm_key] = node
 
+    for node in deduped.values():
         children = node.get('children') or []
         is_leaf = bool(node.get('is_leaf'))
         is_reverify = bool(node.get('needs_reverification'))
@@ -883,13 +906,112 @@ def load_logo_assets(script_dir: str) -> dict[str, str]:
     }
 
 
-def update_metrics_history(history_path: str, rows: list, saved_state_full: dict, library_stats: dict) -> list[dict]:
+def update_resolved_baseline(baseline_path: str, rows: list, saved_state_full: dict) -> dict:
+    """Tracks previously seen anomalies so direct on-disk/rule fixes count as Auto-Fixed."""
+    now_iso = datetime.now().astimezone().isoformat(timespec="seconds")
+
+    current_keys: dict[str, tuple[str, str]] = {}
+    occ_counter: dict[str, int] = {}
+    for r in rows:
+        eid = (r.get("engine_id") or "").strip()
+        fp = (r.get("filepath") or "").strip()
+        folder = (r.get("folder") or "").strip()
+        desc = (r.get("description") or "").strip()
+        rid = (r.get("id") or "").strip()
+        if not eid or (not fp and not rid and not folder):
+            continue
+        legacy_key = f"{eid}::{fp or folder}"
+        # Catch-all folder gaps are folder-level anomalies; track by (engine, folder, description)
+        # so shifting a single boundary file does not count as resolving the folder anomaly.
+        if eid == "E6 Sequence Break" and "Chronological gaps within a folder" in desc and folder:
+            base_key = f"{eid}::{folder.lower()}::{desc}"
+        else:
+            base_key = rid or legacy_key
+        occ_counter[base_key] = occ_counter.get(base_key, 0) + 1
+        k = base_key if occ_counter[base_key] == 1 else f"{base_key}#{occ_counter[base_key]}"
+        current_keys[k] = (eid, legacy_key)
+
+    state_keys: set[str] = set()
+    if isinstance(saved_state_full, dict):
+        for sk, d in saved_state_full.items():
+            state_keys.add(str(sk))
+            if isinstance(d, dict) and d.get("engine_id") and d.get("filepath"):
+                state_keys.add(f"{d['engine_id']}::{d['filepath']}")
+
+    seen_ids: dict[str, dict] = {}
+    if os.path.exists(baseline_path):
+        try:
+            with open(baseline_path, "r", encoding="utf-8") as f:
+                raw = json.load(f)
+            if isinstance(raw, dict) and isinstance(raw.get("seen_ids"), dict):
+                seen_ids = {k: v for k, v in raw["seen_ids"].items() if isinstance(v, dict)}
+        except Exception as e:
+            log.warning(f"Could not read resolved baseline ({baseline_path}): {e}")
+            seen_ids = {}
+
+    for k, (eid, legacy_key) in current_keys.items():
+        if k not in seen_ids:
+            seen_ids[k] = {
+                "engine_id": eid,
+                "legacy_key": legacy_key,
+                "first_seen": now_iso,
+                "resolved_at": None,
+            }
+        else:
+            if not seen_ids[k].get("legacy_key"):
+                seen_ids[k]["legacy_key"] = legacy_key
+            if seen_ids[k].get("resolved_at") is not None:
+                seen_ids[k]["resolved_at"] = None
+
+    by_engine: dict[str, int] = {}
+    resolved_dates: list[str] = []
+    total_auto_fixed = 0
+
+    for k, rec in seen_ids.items():
+        if k in current_keys:
+            continue
+        legacy_key = rec.get("legacy_key", "")
+        if k in state_keys or (legacy_key and legacy_key in state_keys):
+            if rec.get("resolved_at") is not None:
+                rec["resolved_at"] = None
+            continue
+        if not rec.get("resolved_at"):
+            rec["resolved_at"] = now_iso
+        total_auto_fixed += 1
+        eid = rec.get("engine_id") or legacy_key.split("::", 1)[0]
+        by_engine[eid] = by_engine.get(eid, 0) + 1
+        resolved_dates.append(rec["resolved_at"])
+
+    resolved_dates.sort()
+    os.makedirs(os.path.dirname(os.path.abspath(baseline_path)), exist_ok=True)
+    tmp_path = f"{baseline_path}.tmp.{os.getpid()}"
+    try:
+        with open(tmp_path, "w", encoding="utf-8") as f:
+            json.dump({"version": 1, "seen_ids": seen_ids}, f, indent=2)
+        os.replace(tmp_path, baseline_path)
+    except Exception as e:
+        log.warning(f"Could not persist resolved baseline: {e}")
+        if os.path.exists(tmp_path):
+            try:
+                os.unlink(tmp_path)
+            except OSError:
+                pass
+
+    return {
+        "total_auto_fixed": total_auto_fixed,
+        "by_engine": by_engine,
+        "resolved_dates": resolved_dates,
+    }
+
+
+def update_metrics_history(history_path: str, rows: list, saved_state_full: dict, library_stats: dict, auto_fixed_count: int = 0) -> list[dict]:
     """Appends or refreshes the current run snapshot in metrics_history.json atomically."""
     now_dt = datetime.now().astimezone()
     pending = len(rows)
     reviewed_total = len(saved_state_full) if isinstance(saved_state_full, dict) else 0
-    total_flagged = pending + reviewed_total
-    triage_pct = round((reviewed_total / total_flagged) * 100.0, 1) if total_flagged > 0 else 100.0
+    resolved_total = reviewed_total + max(0, int(auto_fixed_count or 0))
+    total_flagged = pending + resolved_total
+    triage_pct = round((resolved_total / total_flagged) * 100.0, 1) if total_flagged > 0 else 100.0
 
     high_cnt = sum(1 for r in rows if (r.get("severity") or "").lower() == "high")
     med_cnt = sum(1 for r in rows if (r.get("severity") or "").lower() == "medium")
@@ -905,6 +1027,7 @@ def update_metrics_history(history_path: str, rows: list, saved_state_full: dict
         "total_flagged": total_flagged,
         "pending": pending,
         "reviewed_total": reviewed_total,
+        "auto_fixed": max(0, int(auto_fixed_count or 0)),
         "triage_pct": triage_pct,
         "high": high_cnt,
         "medium": med_cnt,
@@ -965,7 +1088,7 @@ def update_metrics_history(history_path: str, rows: list, saved_state_full: dict
     return snapshots
 
 
-def generate_dashboard(csv_path: str, output_path: str, state_file: str | None = None, scan_file: str | None = None, manifest_file: str | None = None, history_file: str | None = None, rotate_cache: bool = False, thumbnail_repair: bool = False, quiet: bool = False) -> None:
+def generate_dashboard(csv_path: str, output_path: str, state_file: str | None = None, scan_file: str | None = None, manifest_file: str | None = None, history_file: str | None = None, baseline_file: str | None = None, rotate_cache: bool = False, thumbnail_repair: bool = False, quiet: bool = False) -> None:
     if not os.path.exists(csv_path):
         log.error(f"Input file not found: {csv_path}")
         sys.exit(1)
@@ -1004,8 +1127,13 @@ def generate_dashboard(csv_path: str, output_path: str, state_file: str | None =
     resolved_manifest = manifest_file or os.path.join(script_dir, 'manifest.json')
     library_stats = collect_library_stats(resolved_scan_csv, manifest_path=resolved_manifest)
     library_stats['verification'] = collect_verification_stats(resolved_manifest)
+    resolved_baseline = baseline_file or os.path.join(script_dir, 'resolved_baseline.json')
+    auto_fixed_stats = update_resolved_baseline(resolved_baseline, rows, saved_state_full)
     resolved_history = history_file or os.path.join(script_dir, 'metrics_history.json')
-    metrics_history = update_metrics_history(resolved_history, rows, saved_state_full, library_stats)
+    metrics_history = update_metrics_history(
+        resolved_history, rows, saved_state_full, library_stats,
+        auto_fixed_count=auto_fixed_stats.get("total_auto_fixed", 0),
+    )
     logos = load_logo_assets(script_dir)
     generate_thumbnails(
         rows,
@@ -1164,12 +1292,13 @@ def generate_dashboard(csv_path: str, output_path: str, state_file: str | None =
 
     html = html.replace('__STYLE_CSS__', style)
     html = html.replace('__APP_JS__', app)
-    html = html.replace('__ENGINE_META_PY__', json.dumps(ENGINE_META_PY))
-    html = html.replace('__JSON_DATA__', json.dumps(rows))
-    html = html.replace('__SAVED_STATE_FULL__', json.dumps(saved_state_full))
-    html = html.replace('__STATE_FILE_PATH__', json.dumps(state_file or ''))
-    html = html.replace('__LIBRARY_STATS__', json.dumps(library_stats))
-    html = html.replace('__METRICS_HISTORY__', json.dumps(metrics_history))
+    html = html.replace('__ENGINE_META_PY__', _safe_json_for_html(ENGINE_META_PY))
+    html = html.replace('__JSON_DATA__', _safe_json_for_html(rows))
+    html = html.replace('__SAVED_STATE_FULL__', _safe_json_for_html(saved_state_full))
+    html = html.replace('__STATE_FILE_PATH__', _safe_json_for_html(state_file or ''))
+    html = html.replace('__LIBRARY_STATS__', _safe_json_for_html(library_stats))
+    html = html.replace('__METRICS_HISTORY__', _safe_json_for_html(metrics_history))
+    html = html.replace('__AUTO_FIXED_STATS__', _safe_json_for_html(auto_fixed_stats))
     html = html.replace('__LOGO_WHITE_URI__', logos['word_white'])
     html = html.replace('__LOGO_BLACK_URI__', logos['word_black'])
     html = html.replace('__FAVICON_WHITE_URI__', logos['fav_white'])
@@ -1212,6 +1341,10 @@ def parse_args():
         help="Path to metrics_history.json for multi-run overview dashboard trend graphs"
     )
     parser.add_argument(
+        "--baseline-file", default=None,
+        help="Path to resolved_baseline.json for auto-detecting direct disk/rule anomaly fixes"
+    )
+    parser.add_argument(
         "--rotate-cache", action="store_true",
         help="Clear cached thumbnails and regenerate fresh ones (including new random video frames)"
     )
@@ -1230,8 +1363,8 @@ if __name__ == "__main__":
     try:
         generate_dashboard(
             args.input, args.output, args.state_file, args.scan_file, args.manifest,
-            history_file=args.history_file, rotate_cache=args.rotate_cache,
-            thumbnail_repair=args.thumbnail_repair, quiet=args.quiet
+            history_file=args.history_file, baseline_file=args.baseline_file,
+            rotate_cache=args.rotate_cache, thumbnail_repair=args.thumbnail_repair, quiet=args.quiet
         )
     except KeyboardInterrupt:
         console.print("\n[bold yellow]✖ Thumbnail generation interrupted by user (Ctrl+C).[/bold yellow]")

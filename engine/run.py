@@ -7,10 +7,12 @@ Executes the 6-stage memory analysis, cataloging, anomaly detection,
 cryptographic verification, and reporting pipeline end-to-end.
 """
 
+import json
 import os
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 from typing import Optional
@@ -64,12 +66,40 @@ def locate_newest_scan(output_dir: str, start_time: float) -> str:
     return candidates[0][1]
 
 
-def update_triage_state(script_dir: str):
-    """Checks the user's Downloads folder for exported triage states and updates the local copy."""
-    downloads_dir = Path.home() / "Downloads"
-    target_path = Path(script_dir) / "triage_state.json"
+def _atomic_write_json(target_path: Path, data: object):
+    """Writes validated JSON atomically via temp file + os.replace."""
+    target_path.parent.mkdir(parents=True, exist_ok=True)
+    tmp_path = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            encoding="utf-8",
+            dir=str(target_path.parent),
+            prefix=f".{target_path.stem}_",
+            suffix=".tmp",
+            delete=False,
+        ) as tf:
+            tmp_path = Path(tf.name)
+            json.dump(data, tf, indent=2, ensure_ascii=False)
+            tf.flush()
+            os.fsync(tf.fileno())
+        os.replace(tmp_path, target_path)
+    finally:
+        if tmp_path is not None and tmp_path.exists():
+            try:
+                tmp_path.unlink()
+            except Exception:
+                pass
 
-    candidates = list(downloads_dir.glob("triage_state*.json"))
+
+def _import_downloads_json(script_dir: str, pattern: str, target_filename: str, label: str):
+    """Validates and atomically imports the newest matching JSON from Downloads."""
+    downloads_dir = Path.home() / "Downloads"
+    if not downloads_dir.exists():
+        return
+    target_path = Path(script_dir) / target_filename
+
+    candidates = list(downloads_dir.glob(pattern))
     if not candidates:
         return
 
@@ -77,39 +107,29 @@ def update_triage_state(script_dir: str):
     newest = candidates[0]
 
     try:
-        shutil.copy2(newest, target_path)
-        console.print(f"  [bold green]✔[/] Auto-imported updated triage state: [cyan]{newest.name}[/]")
+        raw_text = newest.read_text(encoding="utf-8")
+        parsed = json.loads(raw_text)
+        if not isinstance(parsed, dict):
+            raise ValueError(f"Expected JSON object in {newest.name}, got {type(parsed).__name__}")
+        _atomic_write_json(target_path, parsed)
+        console.print(f"  [bold green]✔[/] Auto-imported updated {label}: [cyan]{newest.name}[/]")
         for c in candidates:
             try:
                 c.unlink()
             except Exception:
                 pass
     except Exception as e:
-        console.print(f"  [bold yellow]⚠[/] Failed to import triage state from Downloads: {e}")
+        console.print(f"  [bold yellow]⚠[/] Failed to import {label} from Downloads ({newest.name}): {e}")
+
+
+def update_triage_state(script_dir: str):
+    """Checks the user's Downloads folder for exported triage states and updates the local copy."""
+    _import_downloads_json(script_dir, "triage_state*.json", "triage_state.json", "triage state")
 
 
 def update_manifest_state(script_dir: str):
     """Checks the user's Downloads folder for exported manifest and updates the local copy."""
-    downloads_dir = Path.home() / "Downloads"
-    target_path = Path(script_dir) / "manifest.json"
-
-    candidates = list(downloads_dir.glob("manifest*.json"))
-    if not candidates:
-        return
-
-    candidates.sort(key=lambda p: p.stat().st_mtime, reverse=True)
-    newest = candidates[0]
-
-    try:
-        shutil.copy2(newest, target_path)
-        console.print(f"  [bold green]✔[/] Auto-imported updated manifest: [cyan]{newest.name}[/]")
-        for c in candidates:
-            try:
-                c.unlink()
-            except Exception:
-                pass
-    except Exception as e:
-        console.print(f"  [bold yellow]⚠[/] Failed to import manifest from Downloads: {e}")
+    _import_downloads_json(script_dir, "manifest*.json", "manifest.json", "manifest")
 
 
 def cleanup_old_reports(output_dir: str):
@@ -293,9 +313,33 @@ def run_pipeline(args):
 
     _run_stage(detect_cmd)
 
-    # ── Step 3: HTML Analyst Console & Risk Heatmap ─────────────────
+    # ── Step 3: Folder Catalog Indexing & Verification ─────────────
     t_stage = time.time()
-    console.print("\n[bold cyan]● Step 3/4[/] [bold white]Anomalies Report HTML Dashboard[/]")
+    console.print("\n[bold cyan]● Step 3/4[/] [bold white]Folder Verification[/]")
+    index_cmd = [
+        sys.executable, indexer_path,
+        "--scan-file", str(scan_file),
+        "--output-dir", args.output_dir,
+        "--root-dir", args.scan_dir,
+        "--timestamp", timestamp_str,
+    ]
+    _run_stage(index_cmd)
+
+    verification_html_out = os.path.join(args.output_dir, f"folder verification {timestamp_str}.html")
+    ver_cmd = [
+        sys.executable, verifier_path,
+        "--scan-dir", args.scan_dir,
+        "-o", verification_html_out,
+        "--manifest", os.path.join(script_dir, "manifest.json")
+    ]
+    if not args.verbose:
+        ver_cmd.append("-q")
+
+    _run_stage(ver_cmd)
+
+    # ── Step 4: HTML Analyst Console & Risk Heatmap ─────────────────
+    t_stage = time.time()
+    console.print("\n[bold cyan]● Step 4/4[/] [bold white]Anomalies Report HTML Dashboard[/]")
     html_out = str(args.anomaly_report).rsplit('.', 1)[0] + ".html"
     gen_cmd = [
         sys.executable, generator_path,
@@ -327,30 +371,6 @@ def run_pipeline(args):
 
     _run_stage(heatmap_cmd)
     console.print(f"  [bold green]✔ [/] Library risk density heatmap generated in [dim]{time.time() - t_heatmap:.1f}s[/]: [cyan]{Path(heatmap_html_out).name}[/]")
-
-    # ── Step 4: Folder Catalog Indexing & Verification ─────────────
-    t_stage = time.time()
-    console.print("\n[bold cyan]● Step 4/4[/] [bold white]Folder Verification[/]")
-    index_cmd = [
-        sys.executable, indexer_path,
-        "--scan-file", str(scan_file),
-        "--output-dir", args.output_dir,
-        "--root-dir", args.scan_dir,
-        "--timestamp", timestamp_str,
-    ]
-    _run_stage(index_cmd)
-
-    verification_html_out = os.path.join(args.output_dir, f"folder verification {timestamp_str}.html")
-    ver_cmd = [
-        sys.executable, verifier_path,
-        "--scan-dir", args.scan_dir,
-        "-o", verification_html_out,
-        "--manifest", os.path.join(script_dir, "manifest.json")
-    ]
-    if not args.verbose:
-        ver_cmd.append("-q")
-
-    _run_stage(ver_cmd)
 
     # ── Pipeline Finalization ───────────────────────────────────────
     total_elapsed = time.time() - start_time

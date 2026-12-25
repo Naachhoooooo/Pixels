@@ -34,8 +34,11 @@ Always adhere strictly to the Project Pixels Prime Directives:
 5. **QuickTime UTC Standard**:
    - **ALWAYS** append `-api QuickTimeUTC=1` to any ExifTool command reading or writing QuickTime/MP4 video files (`.mp4`, `.mov`, `.3gp`, `.m4v`).
    - Container `CreateDate` and `ModifyDate` are stored in UTC on disk; omitting this flag leads to erroneous local/UTC shifts (e.g. 5h30m in IST).
-6. **Literal Paths in PowerShell**:
-   - **ALWAYS** use `-LiteralPath` for all PowerShell commands (`Move-Item`, `Get-Item`, `Get-FileHash`) to prevent wildcard expansion bugs on folder names with brackets `[...]`.
+6. **Literal Paths & `.ps1` Scripts in PowerShell**:
+   - **ALWAYS** use `-LiteralPath` for all PowerShell commands (`Move-Item`, `Rename-Item`, `Get-Item`, `Get-FileHash`) to prevent wildcard expansion bugs on folder names with brackets `[...]`.
+   - For multi-file mutations or ExifTool writes, write a `.ps1` script in `scratch/` and run `powershell -NoProfile -ExecutionPolicy Bypass -File "<script.ps1>"` instead of inline `-Command '...'` with nested quotes.
+7. **Maximum-Data Cross-Examination**:
+   - Always correlate folder contents against the latest `reports/scan full *.csv`, `reports/folders index *.json`, `reports/anomaly report *.csv`, and decimal GPS (`exiftool -n`) alongside contact sheets (`pixels-visual-analysis`) and naming rules (`pixels-renaming`).
 
 ---
 
@@ -92,7 +95,7 @@ For any video file (`.mov`, `.mp4`) flagged as an outlier:
   - Sort all files in the folder by capture timestamp and by camera sequence numbering (e.g. `IMG_9414` $\rightarrow$ `IMG_9479`).
   - Check where the outlier's camera sequence fits. If `IMG_9397.MOV` sits numerically between `IMG_9396.MOV` (20:43) and `IMG_9401.JPG` (21:00) during the same photo session, it is forensically confirmed as part of that session.
 - Visual Triage via Contact Sheets:
-  - Run `scripts/generate_contact_sheet.py` to compile tiled contact sheets stamped with timestamps, filenames, and resolution.
+  - Run `scripts/contact_sheet.py` to compile tiled contact sheets stamped with timestamps, filenames, and resolution.
   - Correlate visual cues (lighting, clothing, background, subject matter) with surrounding verified files without needing to open personal media directly.
 
 ### Phase 5: Library-Wide Cross-Examination & Chronological Neighbor Matching
@@ -132,9 +135,9 @@ When a folder's real-world boundary is confirmed with the user, codify it using 
 
 ## 4. Reusable Scripts & Reference Links
 
-- **Folder Verifier Script**: [`scripts/inspect_folder.py`](./scripts/inspect_folder.py)
-- **Contact Sheet Generator**: [`scripts/generate_contact_sheet.py`](./scripts/generate_contact_sheet.py)
+- **Folder Verifier Script**: [`scripts/inspect_folder.py`](../../scripts/inspect_folder.py)
+- **Contact Sheet Generator**: [`scripts/contact_sheet.py`](../../scripts/contact_sheet.py)
 - **QuickTime Atom Splits Deep-Dive**: [`references/quicktime_atom_splits.md`](./references/quicktime_atom_splits.md)
 - **Intent Rules Schema Specification**: [`references/intent_rules_schema.md`](./references/intent_rules_schema.md)
-- **Master Tracking Dossier**: [`references/library_wide_cross_examination_dossier.md`](./references/library_wide_cross_examination_dossier.md)
+- **Master Tracking Dossier (Archived in `pixels-pending`)**: [`library_wide_cross_examination_dossier.md`](../pixels-pending/references/library_wide_cross_examination_dossier.md)
 

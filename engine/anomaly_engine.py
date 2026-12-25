@@ -35,6 +35,7 @@ import time
 from abc import ABC, abstractmethod
 from collections import defaultdict
 from dataclasses import dataclass, field
+from datetime import datetime
 from typing import Any
 
 import numpy as np
@@ -104,7 +105,8 @@ class AnomalyRecord:
         # This ensures the same finding gets the same ID across all pipeline runs,
         # enabling cross-run state persistence (e.g. false positive suppression).
         if not self.id:
-            key = f"{self.engine_id}|{self.filepath}|{self.description}"
+            identity = self.filepath or self.folder
+            key = f"{self.engine_id}|{identity}|{self.description}"
             self.id = hashlib.sha1(key.encode("utf-8", errors="replace")).hexdigest()[:12]
 
     def to_dict(self) -> dict[str, str]:
@@ -288,6 +290,48 @@ def resolve_place(lat: float, lon: float, places: list[dict]) -> dict | None:
     return best
 
 
+def _parse_exif_dates(series: pd.Series) -> pd.Series:
+    """Parse EXIF/QuickTime timestamps preserving timezone offsets and filtering <1980 sentinels."""
+    s = (
+        series.astype(str)
+        .str.strip()
+        .str.replace(r"^(\d{4}):(\d{2}):(\d{2})", r"\1-\2-\3", regex=True)
+    )
+    parsed = pd.Series(pd.NaT, index=series.index, dtype="datetime64[ns]")
+    non_empty = s.str.len() >= 8
+    if not non_empty.any():
+        return parsed
+
+    local_tz = datetime.now().astimezone().tzinfo
+    tz_mask = non_empty & s.str.contains(r"(?:Z|[+-]\d{2}:?\d{2})$", regex=True, na=False)
+    naive_mask = non_empty & ~tz_mask
+
+    if naive_mask.any():
+        parsed.loc[naive_mask] = pd.to_datetime(s[naive_mask], format="mixed", errors="coerce")
+    if tz_mask.any():
+        tz_dt = pd.to_datetime(s[tz_mask], format="mixed", utc=True, errors="coerce")
+        valid_tz = tz_dt.notna()
+        if valid_tz.any():
+            parsed.loc[tz_dt[valid_tz].index] = tz_dt[valid_tz].dt.tz_convert(local_tz).dt.tz_localize(None)
+
+    valid_year = (parsed.dt.year >= 1980) & (parsed.dt.year <= 2100)
+    return parsed.where(valid_year, pd.NaT)
+
+
+def _matches_folder_rule(folder_path: str, rule_path: str) -> bool:
+    """Match a folder path against an intended.json rule path on segment boundaries."""
+    norm_f = str(folder_path).replace("\\", "/").strip("/").lower()
+    norm_r = str(rule_path).replace("\\", "/").strip("/").lower()
+    return bool(norm_r) and (norm_f == norm_r or norm_f.endswith("/" + norm_r))
+
+
+def _matches_folder_prefix(folder_path: str, prefix_path: str) -> bool:
+    """Case-insensitive subtree prefix check on folder boundaries for exclude_folders.json."""
+    norm_f = str(folder_path).replace("\\", "/").rstrip("/").lower()
+    norm_p = str(prefix_path).replace("\\", "/").rstrip("/").lower()
+    return bool(norm_p) and (norm_f == norm_p or norm_f.startswith(norm_p + "/"))
+
+
 def load_data(path: str, intended_file: str | None = None, places_file: str | None = None) -> pd.DataFrame:
     log.debug("Loading %s …", path)
     df = pd.read_csv(path, dtype=str).fillna("")
@@ -312,12 +356,11 @@ def load_data(path: str, intended_file: str | None = None, places_file: str | No
         if col in df.columns:
             df[col] = df[col].astype("category")
 
-    dt_series = pd.Series(pd.NaT, index=df.index)
+    dt_series = pd.Series(pd.NaT, index=df.index, dtype="datetime64[ns]")
     for col in DATE_COLUMNS:
         if col not in df.columns:
             continue
-        s = df[col].astype(str).str.strip().str.slice(0, 19).replace(r"^(\d{4}):(\d{2}):(\d{2})", r"\1-\2-\3", regex=True)
-        parsed = pd.to_datetime(s, errors="coerce").dt.tz_localize(None)
+        parsed = _parse_exif_dates(df[col])
         mask = dt_series.isna() & parsed.notna()
         dt_series[mask] = parsed[mask]
     df["dt"] = dt_series
@@ -359,10 +402,8 @@ def load_data(path: str, intended_file: str | None = None, places_file: str | No
         start_w, end_w = extract_folder_window(leaf)
         
         # Apply intended.json overrides if matching rule exists
-        norm_fpath = fpath.replace("\\", "/").rstrip("/").lower()
         for rule_path, rule in intended_rules.items():
-            norm_rule = rule_path.replace("\\", "/").rstrip("/").lower()
-            if norm_fpath.endswith(norm_rule):
+            if _matches_folder_rule(fpath, rule_path):
                 r_type = rule.get("type")
                 if rule.get("start") and rule.get("end"):
                     start_w = pd.to_datetime(rule["start"])
@@ -543,13 +584,13 @@ class FilenameBurstEngine(AnomalyEngine):
         bursty = df[df["fname_has_time"] & df["dt"].notna()]
         bursty = bursty[bursty["dt"].dt.year >= 1990]
         if len(bursty) > 0:
-            grp = bursty.groupby(["folder", bursty["dt"]], observed=True)
+            grp = bursty.groupby(["folder", bursty["dt"]], observed=True, sort=True)
             for (folder, ts), group_df in grp:
                 norm_f = str(folder).replace("\\", "/").rstrip("/").lower()
-                if any(norm_f.endswith(bf) or bf in norm_f for bf in burst_folders):
+                if any(_matches_folder_rule(folder, bf) for bf in burst_folders):
                     continue
                 if len(group_df) >= self.config.burst_count_threshold:
-                    fpaths = group_df["filepath"].tolist()
+                    fpaths = sorted(group_df["filepath"].astype(str).tolist(), key=lambda s: s.lower())
                     primary = fpaths[0]
                     related = ";".join(fpaths[1:])
                     
@@ -582,9 +623,10 @@ class GeolocationEngine(AnomalyEngine):
 
         try:
             from sklearn.cluster import DBSCAN
-            for folder, g in gps_df.groupby("folder", observed=True):
+            for folder, g in gps_df.groupby("folder", observed=True, sort=True):
                 if len(g) < 2:
                     continue
+                g = g.sort_values("filepath", kind="mergesort")
                 coords_rad = np.radians(g[["lat", "lon"]].values.astype(float))
                 db = DBSCAN(eps=eps_rad, min_samples=2, metric="haversine")
                 labels = db.fit_predict(coords_rad)
@@ -599,7 +641,7 @@ class GeolocationEngine(AnomalyEngine):
                 valid_labels = {k: v for k, v in label_counts.items() if k != -1}
                 if not valid_labels:
                     continue
-                majority_label = max(valid_labels, key=valid_labels.get)
+                majority_label = max(valid_labels.keys(), key=lambda k: (valid_labels[k], -k))
                 maj_rows = g[labels == majority_label]
                 maj_place = resolve_place(float(maj_rows["lat"].median()), float(maj_rows["lon"].median()), places)
                 maj_label_suffix = f" ({maj_place['name']})" if maj_place else ""
@@ -646,10 +688,10 @@ class GeolocationEngine(AnomalyEngine):
             log.warning("scikit-learn not installed — skipping DBSCAN clustering")
 
         gps_dated = gps_df[gps_df["dt"].notna()]
-        for folder, g in gps_dated.groupby("folder", observed=True):
+        for folder, g in gps_dated.groupby("folder", observed=True, sort=True):
             if len(g) < 2:
                 continue
-            g = g.sort_values("dt")
+            g = g.sort_values(["dt", "filepath"], kind="mergesort")
             lats = g["lat"].values.astype(float)
             lons = g["lon"].values.astype(float)
             dts = g["dt"].values
@@ -758,7 +800,8 @@ class StructureEngine(AnomalyEngine):
                 parent = str(f).replace("\\", "/").rsplit("/", 1)[0]
                 parent_groups[parent].append(f)
 
-            for parent, siblings in parent_groups.items():
+            for parent in sorted(parent_groups):
+                siblings = sorted(parent_groups[parent], key=lambda s: str(s).lower())
                 if len(siblings) < 2 or len(siblings) > 10:
                     continue
                     
@@ -775,8 +818,8 @@ class StructureEngine(AnomalyEngine):
                                 leaf1 = str(f1).replace("\\", "/").split("/")[-1]
                                 leaf2 = str(f2).replace("\\", "/").split("/")[-1]
                                 
-                                f1_files = dated[(dated["folder"] == f1) & (dated["dt"] >= overlap_start) & (dated["dt"] <= overlap_end)]
-                                f2_files = dated[(dated["folder"] == f2) & (dated["dt"] >= overlap_start) & (dated["dt"] <= overlap_end)]
+                                f1_files = dated[(dated["folder"] == f1) & (dated["dt"] >= overlap_start) & (dated["dt"] <= overlap_end)].sort_values(["dt", "filepath"], kind="mergesort")
+                                f2_files = dated[(dated["folder"] == f2) & (dated["dt"] >= overlap_start) & (dated["dt"] <= overlap_end)].sort_values(["dt", "filepath"], kind="mergesort")
                                 
                                 primary = ""
                                 related = []
@@ -858,13 +901,13 @@ class IntegrityEngine(AnomalyEngine):
             ))
         
         burst_folders = df.attrs.get("burst_folders", set())
-        grp = rows.groupby(["folder", "dt"], observed=True)
+        grp = rows.groupby(["folder", "dt"], observed=True, sort=True)
         for (folder, ts), group_df in grp:
             norm_f = str(folder).replace("\\", "/").rstrip("/").lower()
             if any(norm_f.endswith(bf) or bf in norm_f for bf in burst_folders):
                 continue
             if len(group_df) >= self.config.integrity_batch_count:
-                fpaths = group_df["filepath"].tolist()
+                fpaths = sorted(group_df["filepath"].astype(str).tolist(), key=lambda s: s.lower())
                 primary = fpaths[0]
                 related = ";".join(fpaths[1:])
                 out.append(AnomalyRecord(
@@ -903,7 +946,8 @@ class SequenceEngine(AnomalyEngine):
                 gap_indices = np.where(gap_mask)[0]
                 
                 gap_details = []
-                related = set()
+                related = []
+                seen_related = set()
                 
                 for idx in gap_indices:
                     file_before = g.iloc[idx - 1]
@@ -911,10 +955,12 @@ class SequenceEngine(AnomalyEngine):
                     gap_days = int(diffs.iloc[idx] / 24)
                     
                     gap_details.append(f"{gap_days}d gap ({file_before['dt'].date()} to {file_after['dt'].date()})")
-                    related.add(str(file_before["filepath"]))
-                    related.add(str(file_after["filepath"]))
+                    for fp_val in (str(file_before["filepath"]), str(file_after["filepath"])):
+                        if fp_val not in seen_related:
+                            seen_related.add(fp_val)
+                            related.append(fp_val)
                 
-                related_list = list(related)
+                related_list = related
                 primary_file = related_list[0] if related_list else ""
                 related_str = ";".join(related_list[1:])
                 
@@ -935,14 +981,14 @@ class SequenceEngine(AnomalyEngine):
                     remediation_command=""
                 ))
 
-        for folder, g in df.groupby("folder", observed=True):
+        for folder, g in df.groupby("folder", observed=True, sort=True):
             if "screenshot" in str(folder).lower() or "screenrecord" in str(folder).lower():
                 continue
                 
             camera_count = g["filename"].str.match(r"^(?:PXL_|IMG_|VID_|DSC_)\d{8}_\d{6}", na=False).sum()
             if camera_count < 5:
                 continue
-            screenshots = g[g["filename"].apply(lambda fn: bool(SCREENSHOT_PAT.match(str(fn))))]
+            screenshots = g[g["filename"].apply(lambda fn: bool(SCREENSHOT_PAT.match(str(fn))))].sort_values("filepath", kind="mergesort")
             for _, r in screenshots.iterrows():
                 out.append(AnomalyRecord(
                     engine_id="E6 Sequence Break",
@@ -979,14 +1025,15 @@ class ScatteredDatesEngine(AnomalyEngine):
         temp_df = df.copy()
         temp_df['date_key'] = date_keys
         
-        for date_key, group in temp_df.dropna(subset=['date_key']).groupby('date_key'):
+        for date_key, group in temp_df.dropna(subset=['date_key']).groupby('date_key', sort=True):
+            group = group.sort_values("filepath", kind="mergesort")
             folders = group['folder'].unique()
             if len(folders) > 1 and len(group) >= 3:
                 best_folder = None
                 max_non_generic_count = -1
                 
                 counts = group['folder'].value_counts()
-                for folder_path, count in counts.items():
+                for folder_path, count in sorted(counts.items(), key=lambda kv: (-int(kv[1]), str(kv[0]).lower())):
                     d_name = os.path.basename(str(folder_path))
                     is_generic = d_name in generic_folders
                     if not is_generic:
@@ -1045,7 +1092,9 @@ def run_analysis(args: argparse.Namespace):
                 excludes = json.load(f)
             if isinstance(excludes, list) and len(excludes) > 0:
                 before_len = len(df)
-                exclude_mask = df["folder"].apply(lambda x: any(str(x).startswith(ex) for ex in excludes))
+                exclude_mask = df["folder"].astype(str).apply(
+                    lambda x: any(_matches_folder_prefix(x, ex) for ex in excludes)
+                ).astype(bool)
                 df = df[~exclude_mask]
                 skipped = before_len - len(df)
                 if skipped > 0:
@@ -1081,7 +1130,7 @@ def run_analysis(args: argparse.Namespace):
             if suppressed_ids:
                 log.info("  Suppressing %d known false positives from triage_state.json", len(suppressed_ids))
         except Exception as e:
-            log.warning("  Could not load triage state file: %e", e)
+            log.warning("  Could not load triage state file: %s", e)
     
     running_total = 0
     with Progress(
@@ -1099,7 +1148,9 @@ def run_analysis(args: argparse.Namespace):
             if suppressed_ids:
                 results = [
                     r for r in results
-                    if r.id not in suppressed_ids and f"{r.engine_id}::{r.filepath}" not in suppressed_ids
+                    if r.id not in suppressed_ids
+                    and not (r.filepath and f"{r.engine_id}::{r.filepath}" in suppressed_ids)
+                    and not (not r.filepath and r.folder and f"{r.engine_id}::{r.folder}" in suppressed_ids)
                 ]
             engine_count = len(results)
             running_total += engine_count
@@ -1111,7 +1162,7 @@ def run_analysis(args: argparse.Namespace):
     
     if len(out) > 0:
         out["sev_rank"] = out["severity"].map(SEV_RANK)
-        out = out.sort_values(["sev_rank", "engine_id"]).drop(columns=["sev_rank"])
+        out = out.sort_values(["sev_rank", "engine_id", "folder", "filepath", "id"], kind="mergesort").drop(columns=["sev_rank"])
     else:
         out = pd.DataFrame(columns=[
             "id", "engine_id", "severity", "filepath", "related_filepaths", 

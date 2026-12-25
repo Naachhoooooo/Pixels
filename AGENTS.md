@@ -72,8 +72,12 @@ All procedural runbooks live in **`d:\Projects\Pixels\skills\`** and are auto-di
 | :--- | :--- | :--- |
 | **`pixels-folder-audit`** | [`skills/pixels-folder-audit/SKILL.md`](skills/pixels-folder-audit/SKILL.md) | Auditing dated event folders, QuickTime MP4 atom splits, contact sheet correlation, and codifying rules in `engine/intended.json`. |
 | **`pixels-anomaly-triage`** | [`skills/pixels-anomaly-triage/SKILL.md`](skills/pixels-anomaly-triage/SKILL.md) | Triaging E1–E7 anomaly reports, diagnosing engine false positives, updating `triage_state.json`, `intended.json`, and `exclude_folders.json`. |
-| **`pixels-metadata-repair`** | [`skills/pixels-metadata-repair/SKILL.md`](skills/pixels-metadata-repair/SKILL.md) | Fixing `no_date` / `no_gps` files, QuickTime UTC shifts, `Exify`, `Metadata Sync`, `motion_binder.py` Live Photos, and `fix_collision.py` suffix duplicates. |
-| **`pixels-library-organizer`** | [`skills/pixels-library-organizer/SKILL.md`](skills/pixels-library-organizer/SKILL.md) | Resolving E7 scattered dates and E6 catch-all folders using `Folderizer`, `folders index/tree`, and safe batch consolidation. |
+| **`pixels-metadata-repair`** | [`skills/pixels-metadata-repair/SKILL.md`](skills/pixels-metadata-repair/SKILL.md) | Fixing `no_date` / `no_gps` files, QuickTime UTC shifts, GPS stripping for social exports, `Exify`, `Metadata Sync`, `motion_binder.py`, and `fix_collision.py`. |
+| **`pixels-renaming`** | [`skills/pixels-renaming/SKILL.md`](skills/pixels-renaming/SKILL.md) | Deterministic `Snapchat-<31bit_int>` UUID conversion, WhatsApp/generic chronological renaming, dated folder naming, and collision resolution. |
+| **`pixels-visual-analysis`** | [`skills/pixels-visual-analysis/SKILL.md`](skills/pixels-visual-analysis/SKILL.md) | Contact-sheet generation (1 batch at a time, 3-frame video strips, side-by-side comparisons) and burned-in clue extraction (Snapchat stickers, receipts, signage). |
+| **`pixels-deep-sweep`** | [`skills/pixels-deep-sweep/SKILL.md`](skills/pixels-deep-sweep/SKILL.md) | Proactive visual + data sweeps, 5-level 100% EXIF date coverage campaign, visually identical duplicate detection, and queued consultation tasks. |
+| **`pixels-pending`** | [`skills/pixels-pending/SKILL.md`](skills/pixels-pending/SKILL.md) | Priority-tiered pending work queues split by issue type (`critical_integrity`, `nodate_coverage`, `organize_clusters`, `visual_duplicates`, `screenshots_and_crops`, `devices_and_renames`). |
+| **`pixels-library-organizer`** | [`skills/pixels-library-organizer/SKILL.md`](skills/pixels-library-organizer/SKILL.md) | Resolving E7 scattered dates and E6 catch-all folders using `Folderizer`, `folders index/tree`, `scan full *.csv`, and safe batch consolidation. |
 | **`pixels-sync-and-verify`** | [`skills/pixels-sync-and-verify/SKILL.md`](skills/pixels-sync-and-verify/SKILL.md) | Running `ios syncer`, `replicator` local/cloud sync, `gdrive_ownership_inspector.py`, and cryptographic `folder_verification.py` (`manifest.json`). |
 | **`pixels-recovery-and-versions`** | [`skills/pixels-recovery-and-versions/SKILL.md`](skills/pixels-recovery-and-versions/SKILL.md) | Navigating `GDrive_Naachhoooooo:` versions/checkpoints (`Live Version`, `Checkpoint N`, `Base Version`) and pulling deleted files to `Downloads` for verification. |
 
@@ -101,7 +105,12 @@ All procedural runbooks live in **`d:\Projects\Pixels\skills\`** and are auto-di
 ### Governance Files (`engine/`)
 - **`engine/intended.json`**: Declarative ground-truth overrides (`overnight_event`, `multi_day_trip`, `multi_day_event`, `single_event`, `custom_window`, `extended_event`, `event_bursts` / `allow_bursts`).
 - **`engine/triage_state.json`**: Persistent Analyst Console decisions (`false-positive` suppression). Supports both `<engine_id>::<filepath>` keys and 12-char SHA-1 anomaly IDs.
-- **`engine/exclude_folders.json`**: Explicitly ignored folder prefixes (e.g. `Family\Afiya's Data`, `Family\Old memories (20es)`).
+- **`engine/exclude_folders.json`**: Explicitly ignored folder prefixes (e.g. `Family\Afiya's Data`, `Family\Old memories (20es)` — dad's old archive: unbothered by sweeps/edits, counted in CSV telemetry).
+- **`engine/devices.json`**: Lightweight overview of encountered mobile phones and reliability notes, updated periodically when new devices are processed or found unreliable.
+- **`engine/places.json`**: Geofenced landmark catalog (`name`, `lat`, `lon`, `radius_km`, `aliases`) used to resolve GPS coordinates to named places (Home, College Front/Back Gate, Sonu 3rd Year Room, etc.).
+- **`engine/metrics_history.json`**: Time-series snapshots of `run.py` progress (`pending`, `missing_date`, `organize_total`, `verified_files_pct`).
+- **`engine/resolved_baseline.json`**: Tracks anomaly IDs (`first_seen`, `resolved_at`) across pipeline runs.
+- **`engine/manifest.json` & `cache/anomaly/scan_manifest.json`**: Cryptographic folder verification baseline and ExifTool fingerprint cache. *(Note: `people.json` is reserved for a future feature and intentionally excluded from active workflows.)*
 - **Downloads Sync**: `run.py` automatically imports newer `~/Downloads/triage_state*.json` and `~/Downloads/manifest*.json` into `engine/` before scanning.
 
 ---
@@ -117,3 +126,4 @@ All procedural runbooks live in **`d:\Projects\Pixels\skills\`** and are auto-di
   Get-FileHash -LiteralPath "<file>" -Algorithm SHA256 ; <remediation_command>
   ```
 - **QuickTime UTC Flag**: Always pass `-api QuickTimeUTC=1` when reading or writing video timestamps (`.mp4`, `.mov`, `.3gp`, `.m4v`), plus `-api LargeFileSupport=1` for large video files.
+- **Scripted Multi-File Mutations**: Write multi-file PowerShell mutations to a `.ps1` file in `scratch/` and execute via `-File` rather than inline `-Command '...'` with nested quotes.

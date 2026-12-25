@@ -97,6 +97,41 @@ def extract_folder_window(folder_leaf: str) -> tuple[str | None, str | None, boo
     return None, None, False
 
 
+def _parse_exif_dates(series: pd.Series) -> pd.Series:
+    """Parse EXIF/QuickTime timestamps preserving timezone offsets and filtering <1980 sentinels."""
+    s = (
+        series.astype(str)
+        .str.strip()
+        .str.replace(r"^(\d{4}):(\d{2}):(\d{2})", r"\1-\2-\3", regex=True)
+    )
+    parsed = pd.Series(pd.NaT, index=series.index, dtype="datetime64[ns]")
+    non_empty = s.str.len() >= 8
+    if not non_empty.any():
+        return parsed
+
+    local_tz = datetime.now().astimezone().tzinfo
+    tz_mask = non_empty & s.str.contains(r"(?:Z|[+-]\d{2}:?\d{2})$", regex=True, na=False)
+    naive_mask = non_empty & ~tz_mask
+
+    if naive_mask.any():
+        parsed.loc[naive_mask] = pd.to_datetime(s[naive_mask], format="mixed", errors="coerce")
+    if tz_mask.any():
+        tz_dt = pd.to_datetime(s[tz_mask], format="mixed", utc=True, errors="coerce")
+        valid_tz = tz_dt.notna()
+        if valid_tz.any():
+            parsed.loc[tz_dt[valid_tz].index] = tz_dt[valid_tz].dt.tz_convert(local_tz).dt.tz_localize(None)
+
+    valid_year = (parsed.dt.year >= 1980) & (parsed.dt.year <= 2100)
+    return parsed.where(valid_year, pd.NaT)
+
+
+def _matches_folder_rule(folder_path: str, rule_path: str) -> bool:
+    """Match a folder path against an intended.json rule path on segment boundaries."""
+    norm_f = str(folder_path).replace("\\", "/").strip("/").lower()
+    norm_r = str(rule_path).replace("\\", "/").strip("/").lower()
+    return bool(norm_r) and (norm_f == norm_r or norm_f.endswith("/" + norm_r))
+
+
 def locate_latest_scan_file(reports_dir: Path) -> Path:
     """Find newest scan full *.csv or scan_full_*.csv in reports_dir."""
     candidates = list(reports_dir.glob("scan full *.csv")) + list(reports_dir.glob("scan_full_*.csv"))
@@ -121,11 +156,10 @@ def build_folder_index_and_tree(scan_file: Path, output_dir: Path, root_path: st
     df = pd.read_csv(scan_file, usecols=lambda c: c in usecols, dtype=str).fillna("")
 
     # Resolve effective EXIF timestamp
-    dt_series = pd.Series(pd.NaT, index=df.index)
+    dt_series = pd.Series(pd.NaT, index=df.index, dtype="datetime64[ns]")
     for col in ["DateTimeOriginal", "CreateDate", "MediaCreateDate", "GPSDateStamp"]:
         if col in df.columns:
-            s = df[col].astype(str).str.strip().str.slice(0, 19).replace(r"^(\d{4}):(\d{2}):(\d{2})", r"\1-\2-\3", regex=True)
-            parsed = pd.to_datetime(s, errors="coerce")
+            parsed = _parse_exif_dates(df[col])
             mask = dt_series.isna() & parsed.notna()
             dt_series[mask] = parsed[mask]
     df["dt"] = dt_series
@@ -162,17 +196,16 @@ def build_folder_index_and_tree(scan_file: Path, output_dir: Path, root_path: st
 
         w_start, w_end, inferred = extract_folder_window(leaf)
 
-        norm_fpath = fpath.replace("\\", "/").rstrip("/").lower()
         for rule_path, rule in intended_rules.items():
-            norm_rule = rule_path.replace("\\", "/").rstrip("/").lower()
-            if norm_fpath.endswith(norm_rule):
+            if _matches_folder_rule(fpath, rule_path):
                 r_type = rule.get("type")
-                if r_type in ("overnight_event", "multi_day_trip") and rule.get("extend_to"):
-                    w_end = str(rule["extend_to"])[:10]
-                    inferred = True
-                elif r_type in ("custom_window", "extended_event") and rule.get("start") and rule.get("end"):
+                if rule.get("start") and rule.get("end"):
                     w_start = str(rule["start"])[:10]
                     w_end = str(rule["end"])[:10]
+                    inferred = True
+                elif r_type in ("overnight_event", "multi_day_trip", "multi_day_event", "single_event", "extended_event") and rule.get("extend_to"):
+                    ext_date = str(rule["extend_to"])[:10]
+                    w_end = max(w_end, ext_date) if w_end else ext_date
                     inferred = True
                 break
 
@@ -212,12 +245,15 @@ def build_folder_index_and_tree(scan_file: Path, output_dir: Path, root_path: st
         }
 
     # Ensure all intermediate ancestor directories up to norm_root exist in folders_data
+    folders_by_lower: dict[str, str] = {k.rstrip("\\/").lower(): k for k in folders_data}
+    norm_root_lower = norm_root.lower()
     for fpath in list(folders_data.keys()):
         curr = fpath
-        while curr and curr.lower().startswith(norm_root.lower()) and curr.lower() != norm_root.lower():
+        while curr and curr.lower().startswith(norm_root_lower + "\\") and curr.lower() != norm_root_lower:
             p_dir = os.path.dirname(curr.rstrip("\\/"))
-            if p_dir and p_dir.lower() != curr.lower():
-                if p_dir not in folders_data and p_dir.lower() != norm_root.lower():
+            p_dir_lower = p_dir.rstrip("\\/").lower()
+            if p_dir and p_dir_lower != curr.lower():
+                if p_dir_lower not in folders_by_lower and p_dir_lower != norm_root_lower:
                     p_leaf = os.path.basename(p_dir.rstrip("\\/"))
                     p_parent = os.path.dirname(p_dir.rstrip("\\/"))
                     p_rel = p_dir[len(norm_root):].lstrip("\\/")
@@ -233,6 +269,7 @@ def build_folder_index_and_tree(scan_file: Path, output_dir: Path, root_path: st
                             "documents": 0, "other": 0, "no_date": 0, "has_gps": 0
                         }
                     }
+                    folders_by_lower[p_dir_lower] = p_dir
                 curr = p_dir
             else:
                 break
@@ -249,21 +286,21 @@ def build_folder_index_and_tree(scan_file: Path, output_dir: Path, root_path: st
     with open(index_path, "w", encoding="utf-8") as f:
         json.dump(index_payload, f, indent=2, ensure_ascii=False)
 
-    # 2. Build Tree Structure (nested dict and text lines)
+    # 2. Build Tree Structure (nested dict and text lines) using case-insensitive parent links
     tree_lines = [norm_root]
     tree_node_graph = {"name": norm_root, "path": norm_root, "type": "root", "children": []}
 
-    # Group children by parent
+    # Group children by normalized lowercase parent
     children_by_parent: dict[str, list[str]] = defaultdict(list)
     for fpath in folders_data:
-        parent = folders_data[fpath]["parent_path"]
-        children_by_parent[parent].append(fpath)
+        parent_norm = folders_data[fpath]["parent_path"].rstrip("\\/").lower()
+        children_by_parent[parent_norm].append(fpath)
 
     for p in children_by_parent:
         children_by_parent[p].sort(key=lambda x: folders_data[x]["leaf_name"].lower())
 
     def render_subtree(parent_path: str, prefix: str = "", graph_parent: dict[str, Any] = None):
-        children = children_by_parent.get(parent_path, [])
+        children = children_by_parent.get(parent_path.rstrip("\\/").lower(), [])
         for i, child_path in enumerate(children):
             is_last = (i == len(children) - 1)
             connector = "└── " if is_last else "├── "
@@ -298,7 +335,7 @@ def build_folder_index_and_tree(scan_file: Path, output_dir: Path, root_path: st
     render_subtree(norm_root, "", tree_node_graph)
 
     # Handle any isolated roots or non-standard paths
-    top_orphans = [p for p in children_by_parent if p not in folders_data and p != norm_root]
+    top_orphans = [p for p in children_by_parent if p not in folders_by_lower and p != norm_root_lower]
     for orphan in top_orphans:
         tree_lines.append(f"\n[Additional Root: {orphan}]")
         render_subtree(orphan, "", tree_node_graph)

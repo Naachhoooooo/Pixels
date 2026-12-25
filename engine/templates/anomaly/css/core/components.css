@@ -440,6 +440,7 @@
 .media-pills-row {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: 6px;
   margin-bottom: 12px;
 }
@@ -506,6 +507,16 @@
 .media-pill.aud {
   border-color: rgba(46, 213, 115, 0.3);
   color: var(--resolved);
+}
+
+.media-pill.fixed {
+  border-color: rgba(0, 210, 211, 0.35);
+  color: var(--e3-color);
+}
+
+[data-theme="light"] .media-pill.fixed {
+  border-color: rgba(8, 145, 178, 0.35);
+  color: #0891b2;
 }
 
 .media-pill.warn {
@@ -656,13 +667,15 @@
   border: 1px solid var(--border-soft);
   display: flex;
   flex-direction: column;
+  align-items: center;
+  text-align: center;
   gap: 4px;
 }
 
 .verif-stat-top {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   gap: 8px;
 }
 

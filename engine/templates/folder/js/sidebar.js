@@ -54,12 +54,12 @@ function buildSidebarNavigation(rootNode, filterText = "") {
       // Render this item
 
       result += `
-            <div class="nav-item nav-folder-item ${currentFolderId === targetId && currentView === "folder" ? "active" : ""}" data-target="${targetId}" style="padding-left: ${16 + indent}px;">
+            <div class="nav-item nav-folder-item ${currentFolderId === targetId && currentView === "folder" ? "active" : ""}" data-target="${escapeHtml(targetId)}" style="padding-left: ${16 + indent}px;">
                 <div class="nav-progress-bg" style="width: ${progress}%;"></div>
                 <div style="display:flex; align-items:center; flex:1; overflow:hidden;">
                     ${hasSubFolders && depth < maxDepth ? `<div class="nav-chevron" style="margin-right: 4px; width:20px; height:20px; display:flex; align-items:center; justify-content:center; border-radius:4px;">${ICON_CHEVRON}</div>` : '<div style="width:24px;"></div>'}
                     <span style="color:var(--text-dim); margin-right:6px; display:flex;">${ICON_FOLDER}</span>
-                    <span class="nav-label" title="${(child.nodeData && child.nodeData.name) || child.path}" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${(child.nodeData && child.nodeData.name) || child.path}</span>
+                    <span class="nav-label" title="${escapeHtml((child.nodeData && child.nodeData.name) || child.path)}" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml((child.nodeData && child.nodeData.name) || child.path)}</span>
                 </div>
                 ${badgeHtml}
             </div>`;

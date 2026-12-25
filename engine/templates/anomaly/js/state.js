@@ -37,26 +37,62 @@ let currentView = "home";
 let historyPeriod = "all"; // '7d' | '30d' | '90d' | 'all'
 let charts = {};
 
+function escapeHtml(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 async function init() {
   ALL_ROWS = window.DATA || [];
 
-  // Ensure IDs are stable across script runs (ignore random UUIDs from backend)
+  // Preserve deterministic backend IDs (disambiguate only on exact duplicate IDs)
+  const seenIds = {};
+  const rowById = {};
+  const rowsByLegacyKey = {};
 
   ALL_ROWS.forEach((r) => {
-    r.id = r.engine_id + "::" + r.filepath;
+    const fallbackIdentity = r.filepath || r.folder || "";
+    const baseId = r.id ? String(r.id) : `${r.engine_id}::${fallbackIdentity}`;
+    const occ = (seenIds[baseId] || 0) + 1;
+    seenIds[baseId] = occ;
+    r.id = occ === 1 ? baseId : `${baseId}#${occ}`;
+    rowById[r.id] = r;
+
+    const legacyIdentity = r.filepath || r.folder || "";
+    if (legacyIdentity) {
+      const legacyKey = `${r.engine_id}::${legacyIdentity}`;
+      if (!rowsByLegacyKey[legacyKey]) rowsByLegacyKey[legacyKey] = [];
+      rowsByLegacyKey[legacyKey].push(r);
+    }
   });
+
   let rawState = window.SAVED_STATE_FULL || {};
   GLOBAL_STATE = {};
 
-  // Migrate old state (which may have used random UUIDs) to stable IDs
-
+  // Migrate legacy engine_id::filepath / engine_id::folder keys onto row IDs without dropping folder-level anomalies
   Object.keys(rawState).forEach((key) => {
     const record = rawState[key];
-    if (!record.engine_id || !record.filepath) return; // invalid record
+    if (!record || !record.engine_id || (!record.filepath && !record.folder)) return;
 
-    const stableId = record.engine_id + "::" + record.filepath;
-    GLOBAL_STATE[stableId] = record;
-    STATUS[stableId] = record.status;
+    let targetId = key;
+    if (!rowById[targetId]) {
+      const legacyIdentity = record.filepath || record.folder || "";
+      const legacyKey = `${record.engine_id}::${legacyIdentity}`;
+      const candidates = rowsByLegacyKey[legacyKey] || [];
+      if (candidates.length === 1) {
+        targetId = candidates[0].id;
+      } else if (candidates.length > 1) {
+        const descMatch = candidates.find((c) => c.description === record.description);
+        if (descMatch) targetId = descMatch.id;
+      }
+    }
+
+    GLOBAL_STATE[targetId] = record;
+    STATUS[targetId] = record.status;
   });
 
   engineState["triage-state"] = {
@@ -105,13 +141,16 @@ function setupExportBtn() {
       decisions: GLOBAL_STATE,
     };
 
-    const dataStr =
-      "data:text/json;charset=utf-8," +
-      encodeURIComponent(JSON.stringify(exportData, null, 2));
+    const payload = JSON.stringify(exportData, null, 2);
+    const blob = new Blob([payload], { type: "application/json;charset=utf-8" });
+    const blobUrl = URL.createObjectURL(blob);
     const dlAnchorElem = document.createElement("a");
-    dlAnchorElem.setAttribute("href", dataStr);
+    dlAnchorElem.setAttribute("href", blobUrl);
     dlAnchorElem.setAttribute("download", "triage_state.json");
+    document.body.appendChild(dlAnchorElem);
     dlAnchorElem.click();
+    dlAnchorElem.remove();
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
     showToast("State exported successfully!", "success");
   });
 }
@@ -128,7 +167,7 @@ function showToast(message, type = "success") {
     type === "success"
       ? `<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path></svg>`
       : `<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`;
-  toast.innerHTML = `${icon} <span>${message}</span>`;
+  toast.innerHTML = `${icon} <span>${escapeHtml(message)}</span>`;
   container.appendChild(toast);
   setTimeout(() => {
     toast.classList.add("fade-out");
@@ -136,7 +175,7 @@ function showToast(message, type = "success") {
   }, 3000);
 }
 
-function setStatus(id, value, r) {
+function setStatus(id, value, r, options = {}) {
   if (value === null || STATUS[id] === value) {
     delete STATUS[id];
     delete GLOBAL_STATE[id];
@@ -157,13 +196,15 @@ function setStatus(id, value, r) {
     GLOBAL_STATE[id] = {
       status: value,
       engine_id: r.engine_id,
-      filepath: r.filepath,
+      filepath: r.filepath || "",
+      folder: r.folder || "",
       description: r.description,
       decided_at: new Date().toISOString(),
     };
   }
 
   setupSidebar();
+  if (options && options.skipRender) return;
   if (currentView === "triage-state") renderTriageStateView();
   else if (currentView === "pending-queue") renderPendingQueueView();
   else if (currentView !== "home") renderEngineView(currentView);

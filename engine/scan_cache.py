@@ -16,6 +16,8 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import os
+import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -133,19 +135,30 @@ class ScanCache:
             self._entries = {}
 
     def save(self) -> None:
-        """Persist to disk. Only writes if entries were added or updated."""
+        """Persist to disk atomically. Only writes if entries were added or updated."""
         if not self._dirty:
             return
+        tmp_path: Path | None = None
         try:
             self._path.parent.mkdir(parents=True, exist_ok=True)
-            self._path.write_text(
-                json.dumps(
-                    {"version": CACHE_VERSION, "entries": self._entries},
-                    ensure_ascii=False,
-                    indent=2
-                ),
+            with tempfile.NamedTemporaryFile(
+                mode="w",
                 encoding="utf-8",
-            )
+                dir=str(self._path.parent),
+                prefix=f".{self._path.stem}_",
+                suffix=".tmp",
+                delete=False,
+            ) as tf:
+                tmp_path = Path(tf.name)
+                json.dump(
+                    {"version": CACHE_VERSION, "entries": self._entries},
+                    tf,
+                    ensure_ascii=False,
+                    indent=2,
+                )
+                tf.flush()
+                os.fsync(tf.fileno())
+            os.replace(tmp_path, self._path)
             log.info(
                 "  Scan cache saved: %s entries → %s",
                 "{:,}".format(len(self._entries)),
@@ -153,6 +166,12 @@ class ScanCache:
             )
         except Exception as exc:
             log.warning("  Failed to save scan cache: %s", exc)
+        finally:
+            if tmp_path is not None and tmp_path.exists():
+                try:
+                    tmp_path.unlink()
+                except Exception:
+                    pass
 
     # ── Access ------------------------------------------------───
 

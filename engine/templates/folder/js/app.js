@@ -1,3 +1,12 @@
+function escapeHtml(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 const manifestDataEl = document.getElementById("manifestData");
 let state = {};
 
@@ -347,15 +356,16 @@ diffModal.addEventListener("click", (e) => {
 });
 
 exportBtn.addEventListener("click", () => {
-  const dataStr =
-    "data:text/json;charset=utf-8," +
-    encodeURIComponent(JSON.stringify(state, null, 2));
+  const payload = JSON.stringify(state, null, 2);
+  const blob = new Blob([payload], { type: "application/json;charset=utf-8" });
+  const blobUrl = URL.createObjectURL(blob);
   const downloadAnchorNode = document.createElement("a");
-  downloadAnchorNode.setAttribute("href", dataStr);
+  downloadAnchorNode.setAttribute("href", blobUrl);
   downloadAnchorNode.setAttribute("download", "manifest.json");
   document.body.appendChild(downloadAnchorNode);
   downloadAnchorNode.click();
   downloadAnchorNode.remove();
+  setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
 });
 
 // Theme Toggle

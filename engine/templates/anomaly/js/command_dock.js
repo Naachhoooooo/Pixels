@@ -27,7 +27,7 @@ function updateControlsBar(totalPending) {
         (r) => r.engine_id === engine && !STATUS[r.id],
       ).length;
       const sName = shortNames[engine] || engine;
-      opts += `<option value="${engine.replace(/"/g, "&quot;")}" ${pendingEngineFilter === engine ? "selected" : ""}>${sName} (${count})</option>`;
+      opts += `<option value="${escapeHtml(engine)}" ${pendingEngineFilter === engine ? "selected" : ""}>${escapeHtml(sName)} (${count})</option>`;
     });
     select.innerHTML = opts;
     select.value = pendingEngineFilter;

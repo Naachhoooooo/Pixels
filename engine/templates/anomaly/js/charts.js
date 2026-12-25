@@ -19,15 +19,19 @@ function computeGlobalStats(rows) {
   const reviewed = decisions.length;
   const reviewedActionCount = decisions.filter((d) => d.status === "reviewed").length;
   const fpActionCount = decisions.filter((d) => d.status === "false-positive").length;
+  const autoFixed = Number((window.AUTO_FIXED_STATS && window.AUTO_FIXED_STATS.total_auto_fixed) || 0);
+  const resolved = reviewed + autoFixed;
 
-  // Total flagged = pending (unreviewed in CSV) + everything historically reviewed
-  const total = pending + reviewed;
+  // Total flagged = pending (unreviewed in CSV) + HTML-triaged + auto-fixed on disk
+  const total = pending + resolved;
   return {
     total,
     sev,
     engineCounts,
     pending,
     reviewed,
+    autoFixed,
+    resolved,
     reviewedActionCount,
     fpActionCount,
   };
@@ -85,23 +89,26 @@ function renderCharts(stats) {
   };
 
   // --- Card 1: Triage Progress ---
+  const resolvedTotal = stats.resolved !== undefined ? stats.resolved : stats.reviewed;
+  const autoFixedCount = stats.autoFixed || 0;
   const triagedPct =
-    stats.total > 0 ? ((stats.reviewed / stats.total) * 100).toFixed(1) : "100.0";
+    stats.total > 0 ? ((resolvedTotal / stats.total) * 100).toFixed(1) : "100.0";
   const pendingPct =
     stats.total > 0 ? ((stats.pending / stats.total) * 100).toFixed(1) : "0.0";
 
   const progSub = document.getElementById("prog-subtitle");
   if (progSub) {
-    progSub.textContent = `${stats.reviewed.toLocaleString()} of ${stats.total.toLocaleString()} anomalies resolved`;
+    progSub.textContent = `${resolvedTotal.toLocaleString()} of ${stats.total.toLocaleString()} anomalies resolved`;
   }
   const progBadge = document.getElementById("prog-pct-badge");
   if (progBadge) {
     progBadge.textContent = `${triagedPct}% Done`;
-    progBadge.classList.toggle("is-zero", stats.reviewed === 0);
+    progBadge.classList.toggle("is-zero", resolvedTotal === 0);
   }
   const progPills = document.getElementById("prog-summary-pills");
   if (progPills) {
     progPills.innerHTML = `
+      <span class="media-pill fixed">${autoFixedCount.toLocaleString()} Auto-Fixed</span>
       <span class="media-pill aud">${stats.reviewedActionCount.toLocaleString()} Reviewed</span>
       <span class="media-pill img">${stats.fpActionCount.toLocaleString()} FP</span>
       <span class="media-pill amber">${stats.pending.toLocaleString()} Pending (${pendingPct}%)</span>
@@ -110,22 +117,23 @@ function renderCharts(stats) {
 
   if (charts.progress) charts.progress.destroy();
   const ctxProg = document.getElementById("chart-progress").getContext("2d");
+  const cAutoFixed = style.getPropertyValue("--e3-color").trim() || "#00d2d3";
 
   charts.progress = new Chart(ctxProg, {
     type: "doughnut",
     data: {
-      labels: ["Pending", "Reviewed/FP"],
+      labels: ["Pending", "Auto-Fixed", "Reviewed/FP"],
       datasets: [
         {
-          data: [stats.pending, stats.reviewed],
-          backgroundColor: [cPending, cResolved],
+          data: [stats.pending, autoFixedCount, stats.reviewed],
+          backgroundColor: [cPending, cAutoFixed, cResolved],
           borderWidth: 2,
           borderColor: panelBg,
           hoverOffset: 6,
         },
       ],
     },
-    plugins: [createDonutCenterPlugin(`${triagedPct}%`, "TRIAGED", textHi)],
+    plugins: [createDonutCenterPlugin(`${triagedPct}%`, "RESOLVED", textHi)],
     options: {
       responsive: true,
       maintainAspectRatio: false,
@@ -323,14 +331,20 @@ function filterHistoryByPeriod(snapshots, periodKey) {
 }
 
 function buildTriageHistorySeries(snapshots, stats, periodKey) {
-  const livePct = stats.total > 0 ? Number(((stats.reviewed / stats.total) * 100).toFixed(1)) : 100.0;
+  const resolvedNow = stats.resolved !== undefined ? stats.resolved : stats.reviewed;
+  const livePct = stats.total > 0 ? Number(((resolvedNow / stats.total) * 100).toFixed(1)) : 100.0;
   const baseList = filterHistoryByPeriod(snapshots, periodKey);
 
-  // When fewer than 2 pipeline snapshots exist, backfill from persisted decided_at timestamps
-  if (baseList.length < 2 && typeof GLOBAL_STATE === "object" && GLOBAL_STATE) {
-    const dated = Object.values(GLOBAL_STATE)
-      .filter((d) => d && d.decided_at)
-      .map((d) => Date.parse(d.decided_at))
+  // When fewer than 2 pipeline snapshots exist, backfill from decided_at + auto-fixed resolved_at dates
+  if (baseList.length < 2) {
+    const autoDates = (window.AUTO_FIXED_STATS && Array.isArray(window.AUTO_FIXED_STATS.resolved_dates))
+      ? window.AUTO_FIXED_STATS.resolved_dates
+      : [];
+    const stateDates = (typeof GLOBAL_STATE === "object" && GLOBAL_STATE)
+      ? Object.values(GLOBAL_STATE).filter((d) => d && d.decided_at).map((d) => d.decided_at)
+      : [];
+    const dated = [...stateDates, ...autoDates]
+      .map((ts) => Date.parse(ts))
       .filter((t) => !Number.isNaN(t))
       .sort((a, b) => a - b);
 
