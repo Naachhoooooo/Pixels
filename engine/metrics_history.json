@@ -211,6 +211,24 @@
       "total_bytes": 287818739919,
       "verified_files_pct": 0.0,
       "verified_folders_pct": 0.0
+    },
+    {
+      "timestamp": "2026-12-27T22:46:54+05:30",
+      "total_flagged": 1481,
+      "pending": 1280,
+      "reviewed_total": 50,
+      "auto_fixed": 151,
+      "triage_pct": 13.6,
+      "high": 17,
+      "medium": 1103,
+      "low": 160,
+      "organize_total": 1468,
+      "missing_date": 3748,
+      "missing_gps": 18048,
+      "total_files": 35770,
+      "total_bytes": 287818739919,
+      "verified_files_pct": 0.0,
+      "verified_folders_pct": 0.0
     }
   ]
 }
