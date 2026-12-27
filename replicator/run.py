@@ -438,9 +438,9 @@ async def async_main(
         op_tag = "dedupe"
     elif local_sync:
         dir_tag = "pull" if reverse else "push"
-        op_tag = f"localsync_{dir_tag}"
+        op_tag = f"local_sync_{dir_tag}"
     elif full_sync:
-        op_tag = "fullsync"
+        op_tag = "full_sync"
     elif checkpoint:
         op_tag = "checkpoint"
     elif report is not None:
