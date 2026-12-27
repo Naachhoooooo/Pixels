@@ -23,7 +23,7 @@ from api import AsyncRcloneAPI
 from config import RCLONE_BIN, SyncError, config
 from daemon import AsyncRcloneDaemon
 from engine import SyncEngine
-from utils import StepTracker, console, logger, print_step_success, setup_logging
+from utils import StepTracker, console, logger, print_step_success, setup_logging, stop_logging
 
 # ---------------------------------------------------------------------------
 # Supported Rclone Deduplication Modes
@@ -467,6 +467,17 @@ async def async_main(
 
     start_time = time.time()
     dst2: Optional[str] = None
+    logger.info(
+        f"Session started: mode={op_tag} dry_run={dry_run}",
+        extra={"session_overview": {
+            "event": "session_start",
+            "mode": op_tag,
+            "dry_run": dry_run,
+            "fast": fast,
+            "reverse": reverse,
+            "target": target,
+        }},
+    )
 
     try:
         if dedupe:
@@ -647,6 +658,21 @@ async def async_main(
 
         if daemon and hasattr(daemon, "parser") and getattr(daemon.parser, "jsonl_path", None):
             console.print(f"\n[dim]Session audit file saved to log:[/] [cyan]{daemon.parser.jsonl_path.name}[/]")
+        audit_name = daemon.parser.jsonl_path.name if (daemon and hasattr(daemon, "parser") and getattr(daemon.parser, "jsonl_path", None)) else None
+        actions_summary = dict(daemon.parser.session_actions) if (daemon and hasattr(daemon, "parser")) else {}
+        dupes_count = len(daemon.parser.session_duplicates) if (daemon and hasattr(daemon, "parser")) else 0
+        logger.info(
+            f"Session finished: mode={op_tag}",
+            extra={"session_overview": {
+                "event": "session_end",
+                "mode": op_tag,
+                "dry_run": dry_run,
+                "duration_s": round(time.time() - start_time, 1),
+                "actions": actions_summary,
+                "duplicates": dupes_count,
+                "audit_log": audit_name,
+            }},
+        )
         await daemon.stop()
         logger.debug("Pixels Replication Engine shutdown cleanly.")
 
@@ -704,6 +730,7 @@ if __name__ == "__main__":
     def _atexit_cleanup():
         if _active_daemon:
             _active_daemon.stop_sync()
+        stop_logging()
     atexit.register(_atexit_cleanup)
     
     app()

@@ -68,6 +68,7 @@ class LogParser:
         self.last_pacer_msg: str = ""
         self._log_counter: int = 0
         self.session_duplicates: List[Dict[str, str]] = []
+        self.session_actions: Dict[str, int] = {}
 
         # Memory bounded deduplication & multi-stage move tracking
         self._emitted_logs = BoundedDedupSet(maxlen=60000)
@@ -75,14 +76,9 @@ class LogParser:
         self._record_seq: int = 0
         self._lock = threading.Lock()
 
-        # Forensic Session JSONL Persistence (Only created for Live Apply, never for Dry Runs)
+        # Forensic Session JSONL Persistence (Only created lazily on first event during Live Apply)
         self.jsonl_path: Optional[Path] = None
         self._jsonl_file = None
-        if self.enabled:
-            config.logs_dir.mkdir(parents=True, exist_ok=True)
-            session_stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-            self.jsonl_path = config.logs_dir / f"session_{self.session_tag}_{session_stamp}.jsonl"
-            self._jsonl_file = open(self.jsonl_path, "a", encoding="utf-8", buffering=1)
 
     def close(self) -> None:
         """Flushes and cleanly closes the session JSONL file handle."""
@@ -144,6 +140,7 @@ class LogParser:
         with self._lock:
             self._record_seq += 1
             seq = self._record_seq
+            self.session_actions[action] = self.session_actions.get(action, 0) + 1
 
             effective_parity = (
                 "SIMULATED"
@@ -165,8 +162,14 @@ class LogParser:
                 raw_msg=raw_msg,
             )
 
-            if self._jsonl_file and not self._jsonl_file.closed:
-                self._jsonl_file.write(record.model_dump_json() + "\n")
+            if self.enabled:
+                if self._jsonl_file is None:
+                    config.logs_dir.mkdir(parents=True, exist_ok=True)
+                    session_stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+                    self.jsonl_path = config.logs_dir / f"session_{self.session_tag}_{session_stamp}.jsonl"
+                    self._jsonl_file = open(self.jsonl_path, "a", encoding="utf-8", buffering=1)
+                if not self._jsonl_file.closed:
+                    self._jsonl_file.write(record.model_dump_json() + "\n")
 
     def parse_line(self, line_bytes: bytes) -> None:
         """Parses a log line from Rclone stderr, dispatching JSON records or plaintext fallbacks."""
@@ -482,6 +485,8 @@ class LogParser:
         out = Path(output_path)
         out.parent.mkdir(parents=True, exist_ok=True)
         self.close()
+        if not self.jsonl_path or not self.jsonl_path.is_file():
+            return 0
 
         fieldnames = [
             "ID",

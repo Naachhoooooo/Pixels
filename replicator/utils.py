@@ -25,7 +25,7 @@ def format_bytes(size_bytes: float) -> str:
 
 class JSONFormatter(logging.Formatter):
     def format(self, record: logging.LogRecord) -> str:
-        time_str = datetime.fromtimestamp(record.created, tz=timezone.utc).strftime("%H:%M:%S")
+        time_str = datetime.fromtimestamp(record.created).astimezone().strftime("%Y-%m-%d %H:%M:%S")
         
         if hasattr(record, "file_action"):
             fa = record.file_action
@@ -41,6 +41,10 @@ class JSONFormatter(logging.Formatter):
             
             if fa.get("size"):
                 log_obj["size"] = fa["size"]
+
+        elif hasattr(record, "session_overview"):
+            so = record.session_overview
+            log_obj = {"t": time_str, **so}
                 
         elif hasattr(record, "run_summary"):
             rs = record.run_summary
@@ -106,7 +110,7 @@ def setup_logging(log_file: Optional[Path] = None) -> logging.Logger:
     if not log_file:
         log_dir = Path(__file__).parent / "logs"
         log_dir.mkdir(exist_ok=True)
-        log_file = log_dir / "pixels.log"
+        log_file = log_dir / "replicator.log"
 
     file_handler = logging.handlers.RotatingFileHandler(
         log_file, encoding="utf-8", maxBytes=1 * 1024 * 1024, backupCount=5
@@ -125,6 +129,16 @@ def setup_logging(log_file: Optional[Path] = None) -> logging.Logger:
         logger.addHandler(queue_handler)
         
     return logger
+
+
+def stop_logging() -> None:
+    global _log_listener
+    if _log_listener is not None:
+        try:
+            _log_listener.stop()
+        except Exception:
+            pass
+        _log_listener = None
 
 logger = logging.getLogger("pixels")
 
