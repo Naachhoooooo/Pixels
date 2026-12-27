@@ -67,8 +67,9 @@ def serve_video_frame(filename):
 def flush_cache():
     if thumbnailer.CACHE_DIR.exists():
         try:
-            shutil.rmtree(thumbnailer.CACHE_DIR)
-            thumbnailer.CACHE_DIR.mkdir(exist_ok=True, parents=True)
+            for item in thumbnailer.CACHE_DIR.iterdir():
+                if item.is_file() and (item.suffix.lower() == '.mp4' or '.tmp.' in item.name):
+                    item.unlink(missing_ok=True)
             return jsonify({"success": True})
         except Exception as e:
             return jsonify({"error": str(e)}), 500

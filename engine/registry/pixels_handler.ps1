@@ -1,4 +1,4 @@
-﻿#Requires -Version 5.1
+#Requires -Version 5.1
 # pixels:// custom protocol handler — NO Add-Type, no external DLL.
 # Pure PowerShell native commands only. Fast startup, no JIT compile delay.
 # Security: Only paths inside "D:\RClone - Active" are permitted.

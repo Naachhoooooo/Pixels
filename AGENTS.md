@@ -45,7 +45,7 @@ Run end-to-end via `python d:\Projects\Pixels\engine\run.py` (or `Workflow.cmd`)
 | **`folder_indexer.py`** | Pre-computes folder catalog, hierarchy tree, event windows, EXIF spans, and item counts for $O(1)$ lookups. | `reports/folders index *.json`, `folders tree *.txt`, `folders tree *.json` |
 | **`folder_verification.py`** | Computes SHA-256 tree fingerprints per folder against baseline state. | `reports/folder verification *.html`, updates `engine/manifest.json` |
 | **`run.py`** | Orchestrator: cleans old reports, auto-imports newer `triage_state*.json` & `manifest*.json` from `~/Downloads`, runs Stages 1–4. | Full report bundle in `reports/` |
-| **`registry/`** | Windows `pixels://` protocol handler (`pixels_handler.ps1`, `install_pixels_protocol.ps1`). Restricted to `D:\RClone - Active`. | Desktop action bridge from HTML dashboard |
+| **`registry/`** | Windows `pixels://` protocol handler (`pixels_handler.ps1`, `Install Protocol.cmd`). Restricted to `D:\RClone - Active`. | Desktop action bridge from HTML dashboard |
 
 ### 2.2 Companion Apps & CLI Utilities
 

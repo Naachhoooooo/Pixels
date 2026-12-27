@@ -55,7 +55,7 @@ from pixels_common import (  # noqa: E402
 IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".heic", ".heif", ".bmp", ".tif", ".tiff"}
 VIDEO_EXTS = {".mp4", ".mov", ".m4v", ".3gp"}
 CACHE_DIR = os.path.join(PROJECT_ROOT, "cache", "similarity")
-ANOMALY_THUMB_DIR = os.path.join(PROJECT_ROOT, "cache", "anomaly")
+THUMB_CACHE_DIR = os.path.join(PROJECT_ROOT, "cache", "thumbnails")
 INDEX_PATH = os.path.join(CACHE_DIR, "visual_index.npz")
 
 _POPCOUNT_LUT = np.array([bin(i).count("1") for i in range(256)], dtype=np.uint8)
@@ -109,7 +109,7 @@ def _anomaly_thumb_path(filepath: str, size: int, mtime_ns: int) -> str:
     prefix = "frame" if ext in VIDEO_EXTS else "img"
     path_str = str(Path(filepath).resolve()).lower()
     thumb_key = hashlib.sha256(f"{prefix}_{path_str}_{size}_{mtime_ns}".encode("utf-8")).hexdigest() + ".jpg"
-    return os.path.join(ANOMALY_THUMB_DIR, thumb_key)
+    return os.path.join(THUMB_CACHE_DIR, thumb_key)
 
 
 def _extract_video_middle_frame(filepath: str) -> Optional[Image.Image]:

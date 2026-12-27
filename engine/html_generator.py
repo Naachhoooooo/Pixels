@@ -265,7 +265,8 @@ def generate_thumbnails(
     thumb_dir: str | None = None,
 ):
     script_dir = os.path.dirname(os.path.abspath(__file__))
-    thumb_dir = thumb_dir or os.path.join(os.path.dirname(script_dir), 'cache', 'anomaly')
+    cache_root = os.path.join(os.path.dirname(script_dir), 'cache')
+    thumb_dir = thumb_dir or os.path.join(cache_root, 'thumbnails')
     
     try:
         from PIL import Image, ImageOps

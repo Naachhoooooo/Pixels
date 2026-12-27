@@ -158,16 +158,11 @@ def cleanup_old_reports(output_dir: str):
 
 
 def rotate_thumbnail_caches(script_dir: str):
-    """Clears thumbnail caches across anomaly and folderizer while preserving scan_manifest.json."""
-    project_root = Path(script_dir).parent
-    targets = [
-        (project_root / "cache" / "anomaly", (".jpg", ".jpeg", ".png", ".webp")),
-        (project_root / "cache" / "folderizer", (".jpg", ".jpeg", ".png", ".webp", ".mp4")),
-    ]
+    """Clears unified cache/thumbnails while preserving scan_manifest.json."""
+    cache_dir = Path(script_dir).parent / "cache" / "thumbnails"
+    exts = (".jpg", ".jpeg", ".png", ".webp", ".mp4")
     total_removed = 0
-    for cache_dir, exts in targets:
-        if not cache_dir.is_dir():
-            continue
+    if cache_dir.is_dir():
         for entry in os.scandir(cache_dir):
             if entry.is_file() and entry.name.lower().endswith(exts):
                 try:
@@ -175,13 +170,13 @@ def rotate_thumbnail_caches(script_dir: str):
                     total_removed += 1
                 except OSError:
                     pass
-    console.print(f"  [bold cyan]↻[/] Rotated thumbnail caches: cleared [yellow]{total_removed}[/] cached file(s) (scan_manifest.json preserved)")
+    console.print(f"  [bold cyan]↻[/] Rotated thumbnail caches: cleared [yellow]{total_removed}[/] cached file(s)")
 
 
 def repair_folderizer_cache_hygiene(script_dir: str):
-    """Removes 0-byte, temp, or corrupt cached media in cache/folderizer without wiping healthy entries."""
-    folderizer_cache = Path(script_dir).parent / "cache" / "folderizer"
-    if not folderizer_cache.is_dir():
+    """Removes 0-byte, temp, or corrupt cached media in cache/thumbnails."""
+    thumb_cache = Path(script_dir).parent / "cache" / "thumbnails"
+    if not thumb_cache.is_dir():
         return
     try:
         from PIL import Image
@@ -189,7 +184,7 @@ def repair_folderizer_cache_hygiene(script_dir: str):
         Image = None
 
     cleaned = 0
-    for entry in os.scandir(folderizer_cache):
+    for entry in os.scandir(thumb_cache):
         if not entry.is_file():
             continue
         lname = entry.name.lower()
@@ -209,7 +204,7 @@ def repair_folderizer_cache_hygiene(script_dir: str):
         except OSError:
             pass
     if cleaned:
-        console.print(f"  [bold cyan]🛠[/] Cleaned [yellow]{cleaned}[/] broken/temp cache file(s) in [dim]cache/folderizer[/]")
+        console.print(f"  [bold cyan]🛠[/] Cleaned [yellow]{cleaned}[/] broken/temp cache file(s) in [dim]cache/thumbnails[/]")
 
 
 def _run_stage(cmd: list[str]) -> None:

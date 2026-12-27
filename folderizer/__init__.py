@@ -50,18 +50,20 @@ def _get_or_create_secret_key():
 
 
 def _cache_cleanup_worker(cache_dir):
-    """Periodic cache cleanup — runs as daemon thread."""
+    """Periodic cache cleanup — prunes only temp files and >24h video transcodes, preserving shared .jpg thumbnails."""
     while True:
         try:
             if cache_dir.exists():
                 now = time.time()
                 for f in cache_dir.iterdir():
-                    if f.is_file():
-                        try:
-                            if now - f.stat().st_mtime > 86400:
-                                f.unlink()
-                        except OSError:
-                            pass
+                    if not f.is_file():
+                        continue
+                    try:
+                        lname = f.name.lower()
+                        if '.tmp.' in lname or (lname.endswith('.mp4') and now - f.stat().st_mtime > 86400):
+                            f.unlink()
+                    except OSError:
+                        pass
         except Exception as e:
             logger.warning("Cache cleanup error: %s", e)
         time.sleep(300)

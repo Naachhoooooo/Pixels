@@ -53,7 +53,7 @@ Before diagnosing any single anomaly, auto-discover the **latest** artifacts in 
 
 ### `engine/triage_state.json` & `pixels://`
 - Supports both `<engine_id>::<filepath>` keys and 12-char SHA-1 anomaly IDs.
-- Verify `engine/registry/install_pixels_protocol.ps1` if HTML dashboard buttons fail to launch actions.
+- Verify `engine/registry/Install Protocol.cmd` if HTML dashboard buttons fail to launch actions.
 
 ---
 
