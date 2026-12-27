@@ -40,6 +40,8 @@ Always follow [`AGENTS.md`](../../AGENTS.md): **present every folder creation, m
    - `python d:\Projects\Pixels\scripts\cluster_report.py "Personal\Organize"` — cluster staging files by `YYYY-MM-DD` and match `±1 day` against `folders index *.json`.
    - `python d:\Projects\Pixels\scripts\hasher.py "<folder>"` — compute SHA-256 pre-hashes and spot exact byte-identical duplicates.
    - `python d:\Projects\Pixels\scripts\contact_sheet.py` — generate visual verification sheets (`1` batch at a time).
+   - `python d:\Projects\Pixels\scripts\visual_search.py "<target_image>" --mode sequence --top 15 --sheet` — find visually matching event folders (`--mode dupe` for near-duplicates).
+   - `python d:\Projects\Pixels\scripts\inspect_folder.py "<folder>"` — read-only timeline, outlier, and atom-split inspection.
 3. **Tree & Storage Reports** *(when comparing local vs. cloud)*:
    ```powershell
    python d:\Projects\Pixels\local_tree_report.py "D:\RClone - Active"

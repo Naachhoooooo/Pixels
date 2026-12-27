@@ -46,6 +46,9 @@ Stage 4 of `engine/run.py` runs `engine/folder_verification.py`:
 2. Automatically detects moved/renamed folders when an exact SHA-256 tree fingerprint disappears from an old path and appears at a new path (`migrated_from`).
 3. Generates `reports/folder verification *.html`.
 
+### Governance & Skill Integrity Pre-Check
+Run `python d:\Projects\Pixels\scripts\health_check.py` to validate `engine/data/*.json`, verify every `intended.json` and `excluded.json` directory exists on disk, and verify `skills/*/SKILL.md` frontmatter before or after pipeline runs.
+
 ### Completing Verification (`0 of N` -> `100%`)
 If `run.py` reports `Verified end folders: 0 of 430 folders — 0%`:
 1. Open the latest `reports/folder verification *.html` in your browser.

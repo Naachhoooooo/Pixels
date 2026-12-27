@@ -41,7 +41,7 @@ When sweeping a folder or chapter:
 2. **Hunt Silent Inconsistencies**:
    - Unflagged `no_date` files, mixed-year outliers, UTC-vs-IST Snapchat shifts, and out-of-place screenshots (inform user before moving; offer tag-strip & crop if keeping).
 3. **Detect Visually Identical Images & Videos**:
-   - Look for **visually identical** pairs where the same capture exists in two encodings/crops/sources (e.g., friend's original `.HEIC`/`.MOV` alongside a WhatsApp `IMG-*-WA*` or re-encoded `.JPG`/`.MP4` with a different SHA-256).
+   - Look for **visually identical** pairs where the same capture exists in two encodings/crops/sources (e.g., friend's original `.HEIC`/`.MOV` alongside a WhatsApp `IMG-*-WA*` or re-encoded `.JPG`/`.MP4` with a different SHA-256) using `scripts/find_visual_dupes.py --dhash` and `scripts/visual_search.py "<target_image>" --mode dupe --scope "Personal"`.
    - Flag candidate pairs by matching capture timestamp ($\pm 5\text{ s}$ / same minute), video duration ($\pm 0.5\text{ s}$), or aspect ratio, then confirm side-by-side via a **visual contact sheet** (`pixels-visual-analysis`) before queuing for user decision.
 
 ---
@@ -50,5 +50,5 @@ When sweeping a folder or chapter:
 
 Never rush or force decisions when the user is busy or focused on another batch. Log discovered tasks into the priority-tiered queue files under **`d:\Projects\Pixels\skills\pixels-pending\queues\`** (`critical_integrity.md`, `nodate_coverage.md`, `organize_clusters.md`, `visual_duplicates.md`, `screenshots_and_crops.md`, `devices_and_renames.md`) so they survive across conversations and are ready whenever the user has free time:
 - **Each queued job includes**: Status (`[ ]` pending / `[x]` done), Folder/Scope, Issue Type (`no_date`, `visual-duplicate`, `screenshot-crop`, `device-quirk`, `misfiled-cluster`), File Count, Contact Sheet link (when applicable), and Suggested Action.
-- **Strictly Read-Only Scripts**: Use `scripts/` (`nodate_campaign.py`, `find_visual_dupes.py`, `cluster_report.py`, `device_scanner.py`, `hasher.py`, `contact_sheet.py`) **only for read-only analysis**. All actual file/metadata edits require explicit user approval and reviewed PowerShell `.ps1` execution.
+- **Strictly Read-Only Scripts**: Use `scripts/` (`nodate_campaign.py`, `find_visual_dupes.py`, `visual_search.py`, `cluster_report.py`, `inspect_folder.py`, `device_scanner.py`, `hasher.py`, `contact_sheet.py`, `health_check.py`) **only for read-only analysis**. All actual file/metadata edits require explicit user approval and reviewed PowerShell `.ps1` execution.
 - Present queued items **one batch at a time** when the user asks what's next or has time to review.

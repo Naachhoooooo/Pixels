@@ -20,9 +20,11 @@ Always follow [`AGENTS.md`](../../AGENTS.md): **never touch or view media files 
 1. **QuickTime UTC Flag**: ALWAYS pass `-api QuickTimeUTC=1` when reading or writing `.mov`, `.mp4`, `.m4v`, or `.3gp` files so `mvhd` / `mdhd` UTC container atoms convert cleanly to local timezone (`+05:30` IST).
 2. **Large File Support**: Include `-api LargeFileSupport=1` for video operations.
 3. **Never Use Inline `-Command '...'` With Nested Quotes**: Write multi-file PowerShell mutations to a `.ps1` script in `scratch/` and execute via `powershell -NoProfile -ExecutionPolicy Bypass -File "<script.ps1>"` with `-LiteralPath` and `Get-FileHash -Algorithm SHA256`.
-4. **GPS Policy for Social / Snapchat Files**:
+4. **Policy for Social / Snapchat Files**:
    - Gallery apps sort primarily by **`DateTimeOriginal` / `QuickTime:CreateDate` + `+05:30` offset + `FileModifyDate`**.
-   - For **Snapchat / social-media exports**, write clean EXIF dates & `+05:30` offsets, and **strip any unwanted/synthetic GPS** (`exiftool -P -overwrite_original_in_place "-GPS:all="`) unless the user explicitly asks to attach venue GPS.
+   - **Always write clean EXIF/QuickTime dates & `+05:30` offsets** to Snapchat exports, and **check `Organize\Snapchat\` `.mp4`s for `-05:30` UTC splits** (`UserData:DateTimeOriginal` / `XMP` in UTC vs. `QuickTime:CreateDate` in `+05:30` IST).
+   - **Strip any unwanted/synthetic GPS** (`exiftool -P -overwrite_original_in_place "-GPS:all="`) unless the user explicitly asks to attach venue GPS.
+   - **Verify timing visually via contact sheets** (`pixels-visual-analysis`), especially when a Snapchat clip was saved as `VIDEO-YYYY-MM-DD-HH-MM-SS.mp4` (where the filename reflects the save date rather than the capture date).
 5. **Device Registry & Read-Only Scripts (`engine/devices.json`, `scripts/`)**:
    - Check `engine/devices.json` for known phone quirks (UTC filenames, QuickTime splits, GPS drops), and update it periodically whenever a new device is encountered or found unreliable (`scripts/device_scanner.py`).
    - Use `scripts/nodate_campaign.py`, `scripts/inspect_folder.py`, and `scripts/hasher.py` strictly for read-only diagnostics.

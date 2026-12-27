@@ -61,4 +61,4 @@ Before diagnosing any single anomaly, auto-discover the **latest** artifacts in 
 
 1. Present all proposed file moves, ExifTool writes, and governance edits in an **IDE Markdown Artifact** with `- [ ]` checklists.
 2. Execute only explicitly approved batches using `.ps1` scripts, `-LiteralPath`, and SHA-256 pre-checks.
-3. Re-run `python d:\Projects\Pixels\engine\run.py` and confirm targeted anomalies drop to zero.
+3. Re-run `python d:\Projects\Pixels\engine\run.py` and `python d:\Projects\Pixels\scripts\health_check.py` to confirm targeted anomalies drop to zero and all governance JSON paths/skills remain valid.

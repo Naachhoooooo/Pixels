@@ -42,7 +42,10 @@ Always follow [`AGENTS.md`](../../AGENTS.md): **never rename any file or folder 
       num += 1_000_000_000
   new_name = f"Snapchat-{num}.jpg"
   ```
-- **Metadata Pairing**: Pair `Snapchat-<digits>.*` renames with accurate `DateTimeOriginal` / `QuickTime:CreateDate` (`+05:30`) and `FileModifyDate`; **do not inject synthetic GPS** into Snapchat files unless explicitly requested by the user.
+- **Metadata Pairing & Visual Timing**:
+  - Pair every `Snapchat-<digits>.*` rename with accurate `DateTimeOriginal` / `QuickTime:CreateDate` (`+05:30` IST) and `FileModifyDate`; **do not inject synthetic GPS** into Snapchat files unless explicitly requested by the user.
+  - All files in `Personal\Organize\Snapchat\` are Snapchat exports; iOS-saved `VIDEO-YYYY-MM-DD-HH-MM-SS.mp4` / `PHOTO-*` files in `Organize\Others\` or `Hangouts\` can also be Snapchat exports whose filename reflects the **save date**, not the capture date.
+  - Always verify timing visually on **contact sheets** (`pixels-visual-analysis`) against same-day/event neighbors before finalizing EXIF dates or destination moves.
 
 ### B. WhatsApp (`PHOTO-*` / `VIDEO-*`), Screen Recordings & Generic Exports → Chronological Names
 For messy re-exports (`PHOTO-2025-06-08-13-32-36.jpg`, `VIDEO-2025-05-24-22-39-22.mp4`, `recorded-1652673788565.mp4`) **when their date/folder is being processed**:

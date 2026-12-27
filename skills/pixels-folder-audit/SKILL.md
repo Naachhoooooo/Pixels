@@ -136,7 +136,9 @@ When a folder's real-world boundary is confirmed with the user, codify it using 
 ## 4. Reusable Scripts & Reference Links
 
 - **Folder Verifier Script**: [`scripts/inspect_folder.py`](../../scripts/inspect_folder.py)
+- **SHA-256 Pre-Hash & Collision Script**: [`scripts/hasher.py`](../../scripts/hasher.py)
 - **Contact Sheet Generator**: [`scripts/contact_sheet.py`](../../scripts/contact_sheet.py)
+- **Governance & Path Validator**: [`scripts/health_check.py`](../../scripts/health_check.py)
 - **QuickTime Atom Splits Deep-Dive**: [`references/quicktime_atom_splits.md`](./references/quicktime_atom_splits.md)
 - **Intent Rules Schema Specification**: [`references/intent_rules_schema.md`](./references/intent_rules_schema.md)
 - **Master Tracking Dossier (Archived in `pixels-pending`)**: [`library_wide_cross_examination_dossier.md`](../pixels-pending/references/library_wide_cross_examination_dossier.md)

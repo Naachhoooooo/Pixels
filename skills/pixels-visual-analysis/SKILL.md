@@ -28,11 +28,14 @@ Use [`scripts/contact_sheet.py`](../../scripts/contact_sheet.py) for mixed image
 ### Mode B: Multi-Frame Video Strip (`start / mid / end`)
 Use `python d:\Projects\Pixels\scripts\contact_sheet.py --files <videos...> --video-strips --output <name.jpg>` for `.mp4` / `.mov` batches where a single middle frame can miss quick transitions (e.g., Snapchat filter clips, car/bike rides, mall escalators), sampling **3 frames per video** (`frame 0`, `total // 2`, `total - 2`).
 
-### Mode C: Candidate vs. Destination Side-by-Side Comparison
-Whenever matching loose `Organize\` files against an existing dated album:
-1. Ensure a destination contact sheet exists in `d:\Projects\Pixels\exports\Dest_<FolderName>\` (reuse if already generated).
-2. Generate the candidate sheet in `d:\Projects\Pixels\exports\<YYYY-MM-DD>_<Topic>_Candidates.jpg`.
-3. Inspect both side-by-side in high resolution (`MediaResolution: high`) before proposing any move or timestamp rewrite.
+### Mode D: Perceptual Visual Similarity Search (`visual_search.py`)
+Use [`scripts/visual_search.py`](../../scripts/visual_search.py) (`pHash` + `dHash` + 48-D CIE Lab color-structure vector, cached in `cache/similarity/visual_index.npz`) when locating matching scenes, outfits, or duplicate re-encodes across the library:
+- **Find same-scene / same-event matches**: `python d:\Projects\Pixels\scripts\visual_search.py "<target_image>" --mode sequence --top 15 --sheet`
+- **Find near-duplicates / WhatsApp compressions**: `python d:\Projects\Pixels\scripts\visual_search.py "<target_image>" --mode dupe --scope "Personal\VVIET 2022 - 2025"`
+- **Refresh index only**: `python d:\Projects\Pixels\scripts\visual_search.py --index-only`
+
+### Mode C: Artifact-Embedded Visual Analysis Report (Default for Manual Review)
+Use **[`pixels-intelligent-report`](../pixels-intelligent-report/SKILL.md)** for the full multi-section `.md` report template and conditional trigger matrix (Staging/Candidate + Suggested Destination + conditional Same-Day Context sheets embedded directly inside `<appDataDir>\brain\<conversation-id>\sheets\` rather than `exports/`).
 
 ---
 
@@ -40,11 +43,12 @@ Whenever matching loose `Organize\` files against an existing dated album:
 
 When reading a contact sheet, extract **every** visual signal and cross-check it against `scan full *.csv` and `exiftool`:
 
-1. **Burned-In Snapchat Clock & Day Stickers**:
-   - Look for vertical/horizontal Snapchat timestamps (e.g., `3:50 PM TUESDAY`, `3:34 PM WEDNESDAY`, `12:41 PM WEDNESDAY`).
-   - Cross-check the day-of-week against the calendar and compare against EXIF `DateTimeOriginal`:
-     - If EXIF is `07:12:05` when sticker says `12:42 PM`, EXIF was stored in **UTC** (`+05:30` = `12:42:05`).
-     - If EXIF says `00:37` / `02:52 AM` when sticker or surrounding photos are daytime/evening, treat EXIF as a broken re-export timestamp.
+1. **Burned-In Snapchat Cues, Filters & Clock/Day Stickers**:
+   - Recognize **Snapchat exports** on contact sheets via translucent horizontal caption bars, Snapchat emojis/Bitmoji, AR/color filters, vertical `480x848` / `720x1280` re-encodes, and burned-in clock/day stickers (e.g., `3:50 PM TUESDAY`, `12:41 PM WEDNESDAY`).
+   - Treat `Personal\Organize\Snapchat\` files as Snapchat exports, and note that iOS-saved `VIDEO-YYYY-MM-DD-HH-MM-SS.mp4` / `PHOTO-*` files may also be Snapchat exports whose filename reflects the **save date**, not the capture date.
+   - Cross-check the day-of-week / lighting / event neighbors against EXIF `DateTimeOriginal`:
+     - If EXIF is `07:12:05` when sticker says `12:42 PM` (or `UserData:DateTimeOriginal` is `-05:30` behind `QuickTime:CreateDate`), EXIF was stored in **UTC** (`+05:30` = `12:42:05`).
+     - If EXIF or filename says `00:37` / `02:52 AM` when sticker or surrounding photos are daytime/evening, treat it as a broken re-export/save timestamp and align EXIF + filename (`Snapchat-<digits>.*`) to the visually verified event window.
 2. **Receipts, Tickets & Store Signage**:
    - Food court / restaurant receipts (e.g., KFC Dine-In receipt timestamp `21:45:29`) anchor surrounding undated Snaps (`Chinese Wok`, table selfies) to the exact minute.
    - Highway/street signs (`K.R. Circle / Railway Station / D.C. Office`), theater posters, and mall storefronts confirm GPS/location when `GPSPosition` is missing (`-`).
@@ -55,8 +59,7 @@ When reading a contact sheet, extract **every** visual signal and cross-check it
 
 ---
 
-## 3. Output Hygiene (`d:\Projects\Pixels\exports\`)
+## 3. Output Hygiene
 
-- Save all sheets in `d:\Projects\Pixels\exports\` with descriptive names (`YYYY-MM-DD_<Topic>.jpg` or `Dest_<Album>\`).
-- Always link generated contact sheets in both the IDE Markdown Artifact and chat using clickable `file:///` links.
-- Periodically clean completed sheets from `exports/` when the user requests flushing exports.
+- Prefer embedding sheets directly inside the **IDE Markdown Artifact** (`<appDataDir>\brain\<conversation-id>\sheets\`) for one-stop manual review.
+- When `d:\Projects\Pixels\exports\` is used, clean obsolete/superseded sheets after batch execution so `exports/` never stays cluttered.
