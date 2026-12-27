@@ -2,27 +2,32 @@
 # PROJECT PIXELS — .gitignore
 # ==============================================================================
 
-# Compiled Executables & Large Binaries (keep repo lightweight; use releases for builds)
+# Compiled Executables & Large Binaries
 *.exe
 *.dll
 *.so
 *.dylib
 *.bin
 
-# Anomaly & Folderizer Image Thumbnail Caches (18,000+ files)
+# Runtime Caches (thumbnails, vision DB/models, similarity index)
 cache/
-*/cache/
 .cache/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.npz
+*.tmp
 
-# Generated Scan & Verification Reports (HTML, CSV, TXT exports)
+# Generated Reports & Manual Review Exports
 reports/
-*/reports/
+exports/
 *.csv
 *.part
 
-# Large Verification Manifests & Generated Codebase/State Dumps
-engine/manifest.json
+# Large Machine-Generated Manifests & State Dumps
+# (Note: engine/data/ governance JSONs stay tracked; only multi-MB manifests are ignored)
 engine/data/manifest.json
+engine/data/scan_manifest.json
 folderizer/state.json
 replicator/codebase.txt
 
@@ -39,27 +44,18 @@ logs/
 *.log
 *.jsonl
 
-# Python Caches & Build Artifacts
+# Python Caches, Virtualenvs & Build Artifacts
 __pycache__/
-*/__pycache__/
 *.py[cod]
 *$py.class
 .pytest_cache/
 *.egg-info/
+.venv/
+venv/
 dist/
 build/
-
-# Staging & Exports Dumps
-exports/
-*/exports/
-
-# Sibling Project Files (Cloudflare Worker file from Lumiere)
-lumiere_bot.js
 
 # OS & Editor Metadata
 .DS_Store
 Thumbs.db
-ehthumbs.db
 desktop.ini
-.vscode/
-.idea/

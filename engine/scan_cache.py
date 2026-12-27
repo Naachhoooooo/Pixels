@@ -7,7 +7,7 @@ Stores per-file ExifTool results keyed by a content fingerprint
 (path + st_size + st_mtime_ns) so that unchanged files are skipped
 on re-runs without hitting ExifTool again.
 
-Cache location : pixels/cache/scan_manifest.json
+Cache location : pixels/engine/data/scan_manifest.json
 Sibling to     : pixels/cache/thumbnails/  (Unified thumbnail cache)
 """
 
@@ -38,8 +38,8 @@ except ImportError:
 CACHE_VERSION = 1
 
 _ENGINE_DIR = Path(__file__).parent           # pixels/engine/
-CACHE_DIR = _ENGINE_DIR.parent / "cache"
-MANIFEST_PATH = CACHE_DIR / "scan_manifest.json"
+DATA_DIR = _ENGINE_DIR / "data"
+MANIFEST_PATH = DATA_DIR / "scan_manifest.json"
 
 log = logging.getLogger("scanner")
 
