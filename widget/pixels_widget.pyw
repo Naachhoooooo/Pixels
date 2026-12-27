@@ -41,6 +41,7 @@ PROJECT_ROOT = WIDGET_DIR.parent
 ENGINE_SCRIPT = PROJECT_ROOT / "engine" / "run.py"
 REPLICATOR_SCRIPT = PROJECT_ROOT / "replicator" / "run.py"
 SORTING_CMD = PROJECT_ROOT / "Sorting.cmd"
+WORKFLOW_CMD = PROJECT_ROOT / "Workflow.cmd"
 REPORTS_DIR = PROJECT_ROOT / "reports"
 ANOMALY_CSV = REPORTS_DIR / "Anomaly Report - Findings.csv"
 DASHBOARD_HTML = REPORTS_DIR / "Anomaly Report - Dashboard.html"
@@ -415,12 +416,19 @@ class PixelsWidget(QWidget):
         f_layout.setContentsMargins(0, 0, 0, 0)
         f_layout.setSpacing(0)
 
-        btn_sort = QPushButton("Sorting.cmd")
+        btn_sort = QPushButton("Sorting")
         btn_sort.setObjectName("FooterBtnLeft")
         btn_sort.setFixedHeight(38)
         btn_sort.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         btn_sort.setCursor(Qt.CursorShape.PointingHandCursor)
         btn_sort.clicked.connect(self.launch_sorting)
+
+        btn_workflow = QPushButton("Workflow")
+        btn_workflow.setObjectName("FooterBtnMid")
+        btn_workflow.setFixedHeight(38)
+        btn_workflow.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        btn_workflow.setCursor(Qt.CursorShape.PointingHandCursor)
+        btn_workflow.clicked.connect(self.launch_workflow)
 
         btn_dash = QPushButton("Dashboard")
         btn_dash.setObjectName("FooterBtnMid")
@@ -437,6 +445,7 @@ class PixelsWidget(QWidget):
         btn_rep.clicked.connect(self.open_reports)
 
         f_layout.addWidget(btn_sort, 1)
+        f_layout.addWidget(btn_workflow, 1)
         f_layout.addWidget(btn_dash, 1)
         f_layout.addWidget(btn_rep, 1)
 
@@ -627,8 +636,10 @@ class PixelsWidget(QWidget):
         act_engine.triggered.connect(self.run_engine)
         act_rep = QAction("Run Replicator", self)
         act_rep.triggered.connect(self.run_replicator)
-        act_sort = QAction("Launch Sorting.cmd", self)
+        act_sort = QAction("Sorting", self)
         act_sort.triggered.connect(self.launch_sorting)
+        act_workflow = QAction("Workflow", self)
+        act_workflow.triggered.connect(self.launch_workflow)
         act_dash = QAction("Open Dashboard", self)
         act_dash.triggered.connect(self.open_dashboard)
         act_quit = QAction("Quit", self)
@@ -639,6 +650,7 @@ class PixelsWidget(QWidget):
         menu.addAction(act_engine)
         menu.addAction(act_rep)
         menu.addAction(act_sort)
+        menu.addAction(act_workflow)
         menu.addAction(act_dash)
         menu.addSeparator()
         menu.addAction(act_quit)
@@ -862,12 +874,18 @@ class PixelsWidget(QWidget):
             self._taskbar.set_state(_TaskbarProgress.TBPF_NOPROGRESS)
 
     # ── Quick Tools ──────────────────────────────────────────────────────
-    def launch_sorting(self) -> None:
-        if not SORTING_CMD.is_file():
-            self._detail_label.setText(f"Missing: {SORTING_CMD}")
+    def _launch_cmd(self, cmd_path: Path) -> None:
+        if not cmd_path.is_file():
+            self._detail_label.setText(f"Missing: {cmd_path}")
             return
-        subprocess.Popen(["cmd.exe", "/c", str(SORTING_CMD)], cwd=str(PROJECT_ROOT))
-        self._detail_label.setText("Launched Sorting.cmd")
+        subprocess.Popen(["cmd.exe", "/c", str(cmd_path)], cwd=str(PROJECT_ROOT))
+        self._detail_label.setText(f"Launched {cmd_path.name}")
+
+    def launch_sorting(self) -> None:
+        self._launch_cmd(SORTING_CMD)
+
+    def launch_workflow(self) -> None:
+        self._launch_cmd(WORKFLOW_CMD)
 
     def open_dashboard(self) -> None:
         target = DASHBOARD_HTML
