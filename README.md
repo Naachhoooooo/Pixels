@@ -1,9 +1,9 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="logo/readme_logo_white.png" />
-  <source media="(prefers-color-scheme: light)" srcset="logo/readme_logo_black.png" />
-  <img alt="Project Pixels" src="logo/readme_logo_black.png" width="280" />
+  <source media="(prefers-color-scheme: dark)" srcset="logo/readme white.png" />
+  <source media="(prefers-color-scheme: light)" srcset="logo/readme black.png" />
+  <img alt="Project Pixels" src="logo/readme black.png" width="280" />
 </picture>
 
 ### Forensic Media Curation, Metadata Verification & Anomaly Detection Suite

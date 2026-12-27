@@ -288,6 +288,7 @@ def run_pipeline(args):
     cleanup_old_reports(args.output_dir)
 
     script_dir = os.path.dirname(os.path.abspath(__file__))
+    data_dir = os.path.join(script_dir, "data")
 
     # Header Text
     console.print(f"[bold cyan]PROJECT PIXELS[/] [dim]│[/] [bold white]Forensic Memory & Anomaly Pipeline[/] [dim]v4.0[/]")
@@ -300,8 +301,8 @@ def run_pipeline(args):
         repair_folderizer_cache_hygiene(script_dir)
 
     # Auto-import triage state and manifest from Downloads
-    update_triage_state(script_dir)
-    update_manifest_state(script_dir)
+    update_triage_state(data_dir)
+    update_manifest_state(data_dir)
 
     custom_anomaly_report = bool(args.anomaly_report)
     if not args.anomaly_report:
@@ -312,7 +313,7 @@ def run_pipeline(args):
     generator_path = os.path.join(script_dir, "html_generator.py")
     verifier_path = os.path.join(script_dir, "folder_verification.py")
     indexer_path = os.path.join(script_dir, "folder_indexer.py")
-    state_file = os.path.join(script_dir, "triage_state.json")
+    state_file = os.path.join(data_dir, "triage_state.json")
 
     # ── Step 1: Media Metadata Scanner ─────────────────────────────
     t_stage = time.time()
@@ -372,7 +373,7 @@ def run_pipeline(args):
         sys.executable, verifier_path,
         "--scan-dir", args.scan_dir,
         "-o", verification_html_out,
-        "--manifest", os.path.join(script_dir, "manifest.json")
+        "--manifest", os.path.join(data_dir, "manifest.json")
     ]
     if not args.verbose:
         ver_cmd.append("-q")

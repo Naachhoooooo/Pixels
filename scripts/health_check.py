@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
 scripts/health_check.py — Read-only Governance, Path & Skill Integrity Validator for Project Pixels.
-Validates engine/*.json files, checks that all intended.json and exclude_folders.json paths exist
-on disk under D:\\RClone - Active, checks skills/ frontmatter, and prints latest metrics_history.json.
+Validates engine/data/*.json files, checks that all intended.json and excluded.json paths exist
+on disk under D:\\RClone - Active, checks skills/ frontmatter, and prints latest versions.json.
 
 Usage:
     python scripts/health_check.py
@@ -12,16 +12,16 @@ import glob
 import json
 import os
 
-from pixels_common import ENGINE_DIR, LIBRARY_ROOT, PROJECT_ROOT
+from pixels_common import ENGINE_DATA_DIR, LIBRARY_ROOT, PROJECT_ROOT
 
 GOV_FILES = [
     "intended.json",
     "devices.json",
     "places.json",
-    "exclude_folders.json",
+    "excluded.json",
     "triage_state.json",
-    "metrics_history.json",
-    "resolved_baseline.json",
+    "versions.json",
+    "resolved.json",
 ]
 
 
@@ -30,7 +30,7 @@ def main():
     print("=== 1. Governance JSON Validation ===")
     loaded = {}
     for fn in GOV_FILES:
-        p = os.path.join(ENGINE_DIR, fn)
+        p = os.path.join(ENGINE_DATA_DIR, fn)
         if not os.path.exists(p):
             print(f"  [MISSING] {fn}")
             issues += 1
@@ -52,7 +52,7 @@ def main():
             print(f"    [STALE] {s}")
             issues += 1
 
-        excludes = loaded.get("exclude_folders.json", [])
+        excludes = loaded.get("excluded.json", [])
         bad_ex = [p for p in excludes if not os.path.isdir(p)]
         print(f"  exclude_folders     : {len(excludes)} (missing: {len(bad_ex)})")
         for b in bad_ex:
@@ -74,7 +74,7 @@ def main():
             print(f"    [STALE SCRIPT REF] {s}")
             issues += 1
 
-    snaps = loaded.get("metrics_history.json", {}).get("snapshots", [])
+    snaps = loaded.get("versions.json", {}).get("snapshots", [])
     if snaps:
         latest = snaps[-1]
         print("\n=== 4. Latest Metrics Snapshot ===")

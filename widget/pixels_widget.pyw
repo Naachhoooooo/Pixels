@@ -36,7 +36,8 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-PROJECT_ROOT = Path(__file__).resolve().parent
+WIDGET_DIR = Path(__file__).resolve().parent
+PROJECT_ROOT = WIDGET_DIR.parent
 ENGINE_SCRIPT = PROJECT_ROOT / "engine" / "run.py"
 REPLICATOR_SCRIPT = PROJECT_ROOT / "replicator" / "run.py"
 SORTING_CMD = PROJECT_ROOT / "Sorting.cmd"
@@ -44,7 +45,8 @@ REPORTS_DIR = PROJECT_ROOT / "reports"
 ANOMALY_CSV = REPORTS_DIR / "Anomaly Report - Findings.csv"
 DASHBOARD_HTML = REPORTS_DIR / "Anomaly Report - Dashboard.html"
 ORGANIZE_DIR = Path(r"D:\RClone - Active\Personal\Organize")
-ICON_PATH = PROJECT_ROOT / "pixels_widget.ico"
+LOGO_PNG = PROJECT_ROOT / "logo" / "white background removed.png"
+ICON_PATH = WIDGET_DIR / "pixels_widget.ico"
 
 APP_USER_MODEL_ID = "ProjectPixels.Widget.App"
 
@@ -58,7 +60,36 @@ def _set_windows_app_id(app_id: str = APP_USER_MODEL_ID) -> None:
 
 
 def _build_pixels_icon(size: int = 64) -> QIcon:
-    """Draw a minimal monochrome Project Pixels icon and cache .ico for shortcuts."""
+    """Build crisp transparent multi-size widget icon from the white pixel 'p' monogram."""
+    if LOGO_PNG.is_file():
+        try:
+            from PIL import Image
+
+            with Image.open(LOGO_PNG) as im:
+                im = im.convert("RGBA")
+                bbox = im.getbbox()
+                if bbox:
+                    im = im.crop(bbox)
+                p_w = max(1, int(round(im.width * (62.0 / 313.0))))
+                p_glyph = im.crop((0, 0, p_w, im.height))
+                p_bbox = p_glyph.getbbox()
+                if p_bbox:
+                    p_glyph = p_glyph.crop(p_bbox)
+                side = max(p_glyph.width, p_glyph.height)
+                pad = max(2, int(side * 0.08))
+                canvas_size = side + pad * 2
+                square = Image.new("RGBA", (canvas_size, canvas_size), (0, 0, 0, 0))
+                offset = ((canvas_size - p_glyph.width) // 2, (canvas_size - p_glyph.height) // 2)
+                square.paste(p_glyph, offset, p_glyph)
+                square.save(
+                    ICON_PATH,
+                    format="ICO",
+                    sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)],
+                )
+            return QIcon(str(ICON_PATH))
+        except Exception:
+            pass
+
     pixmap = QPixmap(size, size)
     pixmap.fill(Qt.GlobalColor.transparent)
 
@@ -706,11 +737,25 @@ class PixelsWidget(QWidget):
         self._start_process("Engine", ENGINE_SCRIPT.parent, [str(ENGINE_SCRIPT)])
 
     def run_replicator(self) -> None:
-        self._start_process(
-            "Replicator",
-            REPLICATOR_SCRIPT.parent,
-            [str(REPLICATOR_SCRIPT), "--local-sync", "--apply", "--fast"],
+        rep_dir = str(REPLICATOR_SCRIPT.parent)
+        cmd_text = "python run.py --local-sync --fast"
+        ps_script = (
+            f'$dir = "{rep_dir}"; '
+            '$ws = New-Object -ComObject WScript.Shell; '
+            'if (Get-Command wt.exe -ErrorAction SilentlyContinue) { '
+            'Start-Process wt.exe -ArgumentList @("-w", "new", "--title", "Replicator", "-d", $dir, "powershell.exe", "-NoExit"); '
+            '} else { '
+            'Start-Process powershell.exe -WorkingDirectory $dir -ArgumentList @("-NoExit"); '
+            '} '
+            'Start-Sleep -Milliseconds 800; '
+            f'$ws.SendKeys("{cmd_text}")'
         )
+        creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+        subprocess.Popen(
+            ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-Command", ps_script],
+            creationflags=creationflags,
+        )
+        self._detail_label.setText("Opened Replicator terminal (edit & press Enter)")
 
     def stop_active_process(self) -> None:
         if self._proc.state() == QProcess.ProcessState.NotRunning:

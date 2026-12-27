@@ -255,7 +255,7 @@ def haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
 def load_places(places_file: str | None = None) -> list[dict]:
     """Load named geofence anchors from places.json."""
     if places_file is None:
-        default_places = os.path.join(os.path.dirname(os.path.abspath(__file__)), "places.json")
+        default_places = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "places.json")
         if os.path.exists(default_places):
             places_file = default_places
 
@@ -348,7 +348,7 @@ def load_data(path: str, intended_file: str | None = None, places_file: str | No
 
     # Load intended.json if present
     if intended_file is None:
-        default_intended = os.path.join(os.path.dirname(os.path.abspath(__file__)), "intended.json")
+        default_intended = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "intended.json")
         if os.path.exists(default_intended):
             intended_file = default_intended
 
@@ -1095,7 +1095,7 @@ def run_analysis(args: argparse.Namespace):
     t0 = time.time()
     df = load_data(args.input, getattr(args, "intended", None), getattr(args, "places", None))
     
-    exclude_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'exclude_folders.json')
+    exclude_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "excluded.json")
     if os.path.exists(exclude_path):
         try:
             with open(exclude_path, 'r', encoding='utf-8') as f:
@@ -1108,9 +1108,9 @@ def run_analysis(args: argparse.Namespace):
                 df = df[~exclude_mask]
                 skipped = before_len - len(df)
                 if skipped > 0:
-                    log.info(f"  Excluded {skipped} files matching {len(excludes)} folders from exclude_folders.json")
+                    log.info(f"  Excluded {skipped} files matching {len(excludes)} folders from excluded.json")
         except Exception as e:
-            log.warning(f"  Failed to load exclude_folders.json: {e}")
+            log.warning(f"  Failed to load excluded.json: {e}")
             
     config = DetectorConfig(gap_hours=args.gap_hours)
 

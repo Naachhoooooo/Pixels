@@ -65,7 +65,7 @@ def inspect_single_folder(folder_rel_or_abs: str):
         print(f"ERROR: Folder does not exist on disk: {abs_folder}")
         return
 
-    intended_file = os.path.join(ENGINE_DIR, "intended.json")
+    intended_file = os.path.join(ENGINE_DIR, "data", "intended.json")
     if os.path.exists(intended_file):
         with open(intended_file, "r", encoding="utf-8") as f:
             rule = json.load(f).get("folders", {}).get(rel_folder)

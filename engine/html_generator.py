@@ -848,61 +848,46 @@ def collect_verification_stats(manifest_path: str | None) -> dict:
 
 
 def load_logo_assets(script_dir: str) -> dict[str, str]:
-    """Returns tightly-cropped wordmark and square 64x64 monogram favicon data URIs."""
+    """Returns tightly-cropped wordmark and explicit favicon data URIs."""
     project_root = os.path.dirname(script_dir)
     candidates = {
         'white': [
             os.path.join(project_root, 'folderizer', 'static', 'logo-white.png'),
-            os.path.join(project_root, 'logo', 'Pixels White Logo background removed.png'),
+            os.path.join(project_root, 'logo', 'white background removed.png'),
             os.path.join(project_root, 'exify', 'logo-white.png'),
         ],
         'black': [
             os.path.join(project_root, 'folderizer', 'static', 'logo-black.png'),
-            os.path.join(project_root, 'logo', 'Pixels Black Logo background removed.png'),
+            os.path.join(project_root, 'logo', 'black background removed.png'),
             os.path.join(project_root, 'exify', 'logo-black.png'),
         ],
     }
 
-    def encode_wordmark_and_favicon(paths: list[str]) -> tuple[str, str]:
+    def encode_wordmark(paths: list[str]) -> str:
         for p in paths:
             if os.path.exists(p):
-                try:
-                    from PIL import Image
-                    with Image.open(p) as im:
-                        im = im.convert('RGBA')
-                        bbox = im.getbbox()
-                        if bbox:
-                            im = im.crop(bbox)
+                from PIL import Image
+                with Image.open(p) as im:
+                    im = im.convert('RGBA')
+                    bbox = im.getbbox()
+                    if bbox:
+                        im = im.crop(bbox)
+                    buf_word = io.BytesIO()
+                    im.save(buf_word, format='PNG', optimize=True)
+                    return f"data:image/png;base64,{base64.b64encode(buf_word.getvalue()).decode('ascii')}"
+        raise FileNotFoundError(f"No wordmark logo found in: {paths}")
 
-                        buf_word = io.BytesIO()
-                        im.save(buf_word, format='PNG', optimize=True)
-                        word_uri = f"data:image/png;base64,{base64.b64encode(buf_word.getvalue()).decode('ascii')}"
+    def encode_favicon(fav_path: str) -> str:
+        if not os.path.exists(fav_path):
+            raise FileNotFoundError(f"Missing favicon asset: {fav_path}")
+        with open(fav_path, 'rb') as f:
+            return f"data:image/png;base64,{base64.b64encode(f.read()).decode('ascii')}"
 
-                        # Extract the 'p' monogram (~62/313 of width) onto a 64x64 square favicon canvas
-                        p_w = max(1, int(round(im.width * (62.0 / 313.0))))
-                        p_glyph = im.crop((0, 0, p_w, im.height))
-                        p_glyph.thumbnail((56, 56), Image.Resampling.LANCZOS)
-                        fav_canvas = Image.new('RGBA', (64, 64), (0, 0, 0, 0))
-                        ox = (64 - p_glyph.width) // 2
-                        oy = (64 - p_glyph.height) // 2
-                        fav_canvas.paste(p_glyph, (ox, oy), p_glyph)
-                        buf_fav = io.BytesIO()
-                        fav_canvas.save(buf_fav, format='PNG', optimize=True)
-                        fav_uri = f"data:image/png;base64,{base64.b64encode(buf_fav.getvalue()).decode('ascii')}"
-                        return word_uri, fav_uri
-                except Exception:
-                    with open(p, 'rb') as f:
-                        uri = f"data:image/png;base64,{base64.b64encode(f.read()).decode('ascii')}"
-                        return uri, uri
-        return "", ""
-
-    w_word, w_fav = encode_wordmark_and_favicon(candidates['white'])
-    b_word, b_fav = encode_wordmark_and_favicon(candidates['black'])
     return {
-        'word_white': w_word,
-        'word_black': b_word,
-        'fav_white': w_fav,
-        'fav_black': b_fav,
+        'word_white': encode_wordmark(candidates['white']),
+        'word_black': encode_wordmark(candidates['black']),
+        'fav_white': encode_favicon(os.path.join(project_root, 'logo', 'favicon white.png')),
+        'fav_black': encode_favicon(os.path.join(project_root, 'logo', 'favicon black.png')),
     }
 
 
@@ -1105,8 +1090,9 @@ def generate_dashboard(csv_path: str, output_path: str, state_file: str | None =
         console.print(f"[dim]Loaded {len(rows)} anomaly records.[/dim]")
     # Load persisted triage decisions (false positives, reviewed) from triage_state.json
     script_dir = os.path.dirname(os.path.abspath(__file__))
+    data_dir = os.path.join(script_dir, "data")
     if not state_file:
-        default_state = os.path.join(script_dir, "triage_state.json")
+        default_state = os.path.join(data_dir, "triage_state.json")
         if os.path.exists(default_state):
             state_file = default_state
 
@@ -1124,12 +1110,12 @@ def generate_dashboard(csv_path: str, output_path: str, state_file: str | None =
 
     resolved_scan_csv = find_latest_scan_csv(csv_path, scan_file)
     enrich_exif_dates(rows, csv_path, resolved_scan_csv)
-    resolved_manifest = manifest_file or os.path.join(script_dir, 'manifest.json')
+    resolved_manifest = manifest_file or os.path.join(data_dir, 'manifest.json')
     library_stats = collect_library_stats(resolved_scan_csv, manifest_path=resolved_manifest)
     library_stats['verification'] = collect_verification_stats(resolved_manifest)
-    resolved_baseline = baseline_file or os.path.join(script_dir, 'resolved_baseline.json')
+    resolved_baseline = baseline_file or os.path.join(data_dir, 'resolved.json')
     auto_fixed_stats = update_resolved_baseline(resolved_baseline, rows, saved_state_full)
-    resolved_history = history_file or os.path.join(script_dir, 'metrics_history.json')
+    resolved_history = history_file or os.path.join(data_dir, 'versions.json')
     metrics_history = update_metrics_history(
         resolved_history, rows, saved_state_full, library_stats,
         auto_fixed_count=auto_fixed_stats.get("total_auto_fixed", 0),

@@ -174,7 +174,7 @@ def build_folder_index_and_tree(scan_file: Path, output_dir: Path, root_path: st
 
     norm_root = root_path.replace("/", "\\").rstrip("\\")
 
-    intended_file = os.path.join(os.path.dirname(os.path.abspath(__file__)), "intended.json")
+    intended_file = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "intended.json")
     intended_rules = {}
     if os.path.exists(intended_file):
         try:

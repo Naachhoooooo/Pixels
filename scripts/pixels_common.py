@@ -24,6 +24,7 @@ def find_project_root() -> str:
 
 PROJECT_ROOT = find_project_root()
 ENGINE_DIR = os.path.join(PROJECT_ROOT, "engine")
+ENGINE_DATA_DIR = os.path.join(ENGINE_DIR, "data")
 REPORTS_DIR = os.path.join(PROJECT_ROOT, "reports")
 EXPORTS_DIR = os.path.join(PROJECT_ROOT, "exports")
 
@@ -63,7 +64,7 @@ def get_latest_report(prefix: str, ext: str = ".csv") -> Optional[str]:
 
 
 def load_exclude_folders() -> List[str]:
-    path = os.path.join(ENGINE_DIR, "exclude_folders.json")
+    path = os.path.join(ENGINE_DATA_DIR, "excluded.json")
     if not os.path.exists(path):
         return []
     with open(path, "r", encoding="utf-8") as f:
@@ -79,7 +80,7 @@ def is_excluded_path(filepath: str, excludes: Optional[List[str]] = None) -> boo
 
 
 def load_devices() -> Dict:
-    path = os.path.join(ENGINE_DIR, "devices.json")
+    path = os.path.join(ENGINE_DATA_DIR, "devices.json")
     if not os.path.exists(path):
         return {}
     with open(path, "r", encoding="utf-8") as f:
@@ -87,7 +88,7 @@ def load_devices() -> Dict:
 
 
 def load_places() -> List[Dict]:
-    path = os.path.join(ENGINE_DIR, "places.json")
+    path = os.path.join(ENGINE_DATA_DIR, "places.json")
     if not os.path.exists(path):
         return []
     with open(path, "r", encoding="utf-8") as f:

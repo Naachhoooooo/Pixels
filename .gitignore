@@ -22,6 +22,7 @@ reports/
 
 # Large Verification Manifests & Generated Codebase/State Dumps
 engine/manifest.json
+engine/data/manifest.json
 folderizer/state.json
 replicator/codebase.txt
 
