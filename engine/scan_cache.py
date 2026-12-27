@@ -7,8 +7,8 @@ Stores per-file ExifTool results keyed by a content fingerprint
 (path + st_size + st_mtime_ns) so that unchanged files are skipped
 on re-runs without hitting ExifTool again.
 
-Cache location : pixels/cache/anomaly/scan_manifest.json
-Sibling to     : pixels/cache/anomaly/     (Anomaly thumbnail cache)
+Cache location : pixels/cache/scan_manifest.json
+Sibling to     : pixels/cache/thumbnails/  (Unified thumbnail cache)
 """
 
 from __future__ import annotations
@@ -38,8 +38,8 @@ except ImportError:
 CACHE_VERSION = 1
 
 _ENGINE_DIR = Path(__file__).parent           # pixels/engine/
-ANOMALY_CACHE_DIR = _ENGINE_DIR.parent / "cache" / "anomaly"
-MANIFEST_PATH = ANOMALY_CACHE_DIR / "scan_manifest.json"
+CACHE_DIR = _ENGINE_DIR.parent / "cache"
+MANIFEST_PATH = CACHE_DIR / "scan_manifest.json"
 
 log = logging.getLogger("scanner")
 

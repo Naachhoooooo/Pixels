@@ -39,9 +39,9 @@ Run end-to-end via `python d:\Projects\Pixels\engine\run.py` (or `Workflow.cmd`)
 | Module | Core Function & Responsibility | Outputs / Artifacts |
 | :--- | :--- | :--- |
 | **`metadata_scanner.py`** | Persistent ExifTool daemon (`-stay_open`) extraction classifying `has_date`, `no_date`, `corrupted`, `missing`. | `reports/scan full *.csv`, `scan no date *.csv`, `scan no gps *.csv`, `scan summary *.txt` |
-| **`scan_cache.py`** | Fingerprint cache `(path, size, mtime_ns)` with BLAKE3 / SHA-256 to skip unchanged files. | `cache/anomaly/scan_manifest.json` |
-| **`anomaly_engine.py`** | Vectorized forensic analysis across E1–E7 with SHA-1 anomaly IDs, `intended.json`, `exclude_folders.json`, and `triage_state.json`. | `reports/anomaly report *.csv` |
-| **`html_generator.py`** | Interactive Analyst Console dashboard compiler with integrated Top-100 Risk Heatmap, cached thumbnails (`cache/anomaly/`), and `pixels://` protocol actions. | `reports/anomaly report *.html` |
+| **`scan_cache.py`** | Fingerprint cache `(path, size, mtime_ns)` with BLAKE3 / SHA-256 to skip unchanged files. | `cache/scan_manifest.json` |
+| **`anomaly_engine.py`** | Vectorized forensic analysis across E1–E7 with SHA-1 anomaly IDs, `intended.json`, `excluded.json`, and `triage_state.json`. | `reports/Anomaly Report - Findings.csv` |
+| **`html_generator.py`** | Interactive Analyst Console dashboard compiler with integrated Top-100 Risk Heatmap, cached thumbnails (`cache/thumbnails/`), and `pixels://` protocol actions. | `reports/Anomaly Report - Dashboard.html` |
 | **`folder_indexer.py`** | Pre-computes folder catalog, hierarchy tree, event windows, EXIF spans, and item counts for $O(1)$ lookups. | `reports/folders index *.json`, `folders tree *.txt`, `folders tree *.json` |
 | **`folder_verification.py`** | Computes SHA-256 tree fingerprints per folder against baseline state. | `reports/folder verification *.html`, updates `engine/manifest.json` |
 | **`run.py`** | Orchestrator: cleans old reports, auto-imports newer `triage_state*.json` & `manifest*.json` from `~/Downloads`, runs Stages 1–4. | Full report bundle in `reports/` |
@@ -110,7 +110,7 @@ All procedural runbooks live in **`d:\Projects\Pixels\skills\`** and are auto-di
 - **`engine/places.json`**: Geofenced landmark catalog (`name`, `lat`, `lon`, `radius_km`, `aliases`) used to resolve GPS coordinates to named places (Home, College Front/Back Gate, Sonu 3rd Year Room, etc.).
 - **`engine/metrics_history.json`**: Time-series snapshots of `run.py` progress (`pending`, `missing_date`, `organize_total`, `verified_files_pct`).
 - **`engine/resolved_baseline.json`**: Tracks anomaly IDs (`first_seen`, `resolved_at`) across pipeline runs.
-- **`engine/manifest.json` & `cache/anomaly/scan_manifest.json`**: Cryptographic folder verification baseline and ExifTool fingerprint cache. *(Note: `people.json` is reserved for a future feature and intentionally excluded from active workflows.)*
+- **`engine/data/manifest.json` & `cache/scan_manifest.json`**: Cryptographic folder verification baseline and ExifTool fingerprint cache.
 - **Downloads Sync**: `run.py` automatically imports newer `~/Downloads/triage_state*.json` and `~/Downloads/manifest*.json` into `engine/` before scanning.
 
 ---

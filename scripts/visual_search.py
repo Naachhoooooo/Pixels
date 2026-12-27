@@ -23,17 +23,27 @@ import csv
 import hashlib
 import json
 import math
+import multiprocessing
 import os
+import signal
 import sys
 import time
-from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
+
+os.environ.setdefault("OPENCV_FFMPEG_LOGLEVEL", "-8")
+os.environ.setdefault("OPENCV_LOG_LEVEL", "SILENT")
+os.environ.setdefault("FFMPEG_LOGLEVEL", "quiet")
 
 import cv2
 import imagehash
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageOps
+
+try:
+    cv2.utils.logging.setLogLevel(cv2.utils.logging.LOG_LEVEL_SILENT)
+except Exception:
+    pass
 
 try:
     import pillow_heif
@@ -63,7 +73,12 @@ _POPCOUNT_LUT = np.array([bin(i).count("1") for i in range(256)], dtype=np.uint8
 
 def _init_worker() -> None:
     try:
+        signal.signal(signal.SIGINT, signal.SIG_IGN)
+    except Exception:
+        pass
+    try:
         cv2.setNumThreads(0)
+        cv2.utils.logging.setLogLevel(cv2.utils.logging.LOG_LEVEL_SILENT)
     except Exception:
         pass
     try:
@@ -388,8 +403,14 @@ def build_or_update_index(
         except ImportError:
             use_rich = False
 
-        with ProcessPoolExecutor(max_workers=n_workers, initializer=_init_worker) as pool:
-            mapped = pool.map(_worker_task, to_compute, chunksize=4)
+        chunksize = 1 if include_videos else 4
+        checkpoint_every = 500
+        t_compute0 = time.time()
+        ctx = multiprocessing.get_context("spawn")
+        pool = ctx.Pool(processes=n_workers, initializer=_init_worker)
+        interrupted = False
+        try:
+            mapped = pool.imap_unordered(_worker_task, to_compute, chunksize=chunksize)
             if use_rich:
                 with Progress(
                     SpinnerColumn(),
@@ -408,9 +429,9 @@ def build_or_update_index(
                         if res is not None:
                             ph, dh, vec, asp = res
                             computed.append((fp, sz, mt, ph, dh, vec, asp))
-                        elapsed = max(0.001, time.time() - t0)
+                        elapsed = max(0.001, time.time() - t_compute0)
                         progress.update(task_id, advance=1, rate=f"{idx / elapsed:.1f}/s")
-                        if idx % 2000 == 0 and idx < total_to_compute:
+                        if idx % checkpoint_every == 0 and idx < total_to_compute:
                             progress.console.print(f"  [dim]Checkpoint: {idx:,}/{total_to_compute:,} ({elapsed:.1f}s) — saving visual index...[/]")
                             _save_index_npz(list(base_rows) + list(computed))
             else:
@@ -419,12 +440,30 @@ def build_or_update_index(
                         ph, dh, vec, asp = res
                         computed.append((fp, sz, mt, ph, dh, vec, asp))
                     if idx % 50 == 0 or idx == total_to_compute:
-                        elapsed = max(0.001, time.time() - t0)
+                        elapsed = max(0.001, time.time() - t_compute0)
                         print(f"\r  Indexing {idx:,}/{total_to_compute:,} ({idx * 100 // total_to_compute}%, {idx / elapsed:.1f}/s)", end="", flush=True)
-                    if idx % 2000 == 0 and idx < total_to_compute:
+                    if idx % checkpoint_every == 0 and idx < total_to_compute:
                         print(f"\n  Saving checkpoint ({idx:,}/{total_to_compute:,})...", flush=True)
                         _save_index_npz(list(base_rows) + list(computed))
                 print("", flush=True)
+            pool.close()
+            pool.join()
+        except KeyboardInterrupt:
+            interrupted = True
+            pool.terminate()
+            pool.join()
+            print(f"\nInterrupted (Ctrl+C). Saving {len(computed):,} newly indexed entries...", flush=True)
+            if computed:
+                _save_index_npz(list(base_rows) + list(computed))
+                print(f"Saved partial visual index ({len(base_rows) + len(computed):,} total entries) -> {INDEX_PATH}", flush=True)
+            sys.exit(130)
+        finally:
+            if not interrupted:
+                try:
+                    pool.close()
+                    pool.join()
+                except Exception:
+                    pass
     else:
         print(f"Visual index up to date ({len(base_rows):,} media file(s) cached).", flush=True)
 
