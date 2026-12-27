@@ -28,11 +28,34 @@ REPORTS_DIR = os.path.join(PROJECT_ROOT, "reports")
 EXPORTS_DIR = os.path.join(PROJECT_ROOT, "exports")
 
 
+_REPORT_ALIASES = {
+    "scan full": ["Scan Report - Full Library", "Scan - Full"],
+    "scan no date": ["Scan Report - Missing Date", "Scan - Missing Date"],
+    "scan no gps": ["Scan Report - Missing GPS", "Scan - Missing GPS"],
+    "scan corrupted": ["Scan Report - Corrupted Files", "Scan - Corrupted"],
+    "scan summary": ["Scan Report - Summary", "Scan - Summary"],
+    "folders index": ["Folder Report - Index", "Folder Index"],
+    "folders tree": ["Folder Report - Tree Structure", "Folder Tree"],
+    "folder verification": ["Folder Report - Verification", "Folder Verification"],
+    "anomaly report": ["Anomaly Report - Findings", "Anomaly Report"],
+}
+
+
 def get_latest_report(prefix: str, ext: str = ".csv") -> Optional[str]:
-    patterns = [
-        os.path.join(REPORTS_DIR, f"{prefix} *{ext}"),
-        os.path.join(REPORTS_DIR, f"{prefix.replace(' ', '_')}_*{ext}"),
-    ]
+    prefixes: List[str] = []
+    for alias in _REPORT_ALIASES.get(prefix.lower(), []):
+        if alias not in prefixes:
+            prefixes.append(alias)
+    if prefix not in prefixes:
+        prefixes.append(prefix)
+
+    patterns: List[str] = []
+    for p in prefixes:
+        patterns.extend([
+            os.path.join(REPORTS_DIR, f"{p}{ext}"),
+            os.path.join(REPORTS_DIR, f"{p} *{ext}"),
+            os.path.join(REPORTS_DIR, f"{p.replace(' ', '_')}_*{ext}"),
+        ])
     matches: List[str] = []
     for pat in patterns:
         matches.extend(glob.glob(pat))

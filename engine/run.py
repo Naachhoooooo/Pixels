@@ -50,7 +50,10 @@ def locate_newest_scan(output_dir: str, start_time: float) -> str:
 
     candidates = []
     for entry in os.scandir(output_dir):
-        if entry.is_file() and (entry.name.startswith("scan full ") or entry.name.startswith("scan_full_")) and entry.name.endswith(".csv"):
+        if entry.is_file() and (
+            entry.name in ("Scan Report - Full Library.csv", "Scan - Full.csv", "scan full.csv")
+            or entry.name.startswith(("Scan Report - Full Library ", "Scan - Full ", "scan full ", "scan_full_"))
+        ) and entry.name.endswith(".csv"):
             mtime = entry.stat().st_mtime
             candidates.append((mtime, entry.path))
 
@@ -141,11 +144,11 @@ def cleanup_old_reports(output_dir: str):
             if entry.is_dir() and entry.name.startswith("report generated "):
                 shutil.rmtree(entry.path)
             elif entry.is_file():
-                name = entry.name
-                if (name.startswith("scan ") or name.startswith("scan_") or
-                    name.startswith("anomaly report") or name.startswith("anomaly_report") or
-                    name.startswith("folder verification") or name.startswith("heatmap") or
-                    name.startswith("folders ") or name.startswith("folders_")):
+                lname = entry.name.lower()
+                if (lname.startswith("scan ") or lname.startswith("scan_") or
+                    lname.startswith("anomaly report") or lname.startswith("anomaly_report") or
+                    lname.startswith("folder verification") or lname.startswith("heatmap") or
+                    lname.startswith("folder ") or lname.startswith("folders ") or lname.startswith("folders_")):
                     os.unlink(entry.path)
         except Exception as e:
             console.print(f"  [bold yellow]⚠[/] Could not delete {entry.path}: {e}")
@@ -237,9 +240,49 @@ def _run_stage(cmd: list[str]) -> None:
         raise
 
 
+def _sync_report_creation_times(output_dir: str) -> None:
+    """Ensure Windows CreationTime matches LastWriteTime (defeats NTFS file tunneling)."""
+    if os.name != "nt" or not os.path.isdir(output_dir):
+        return
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        GENERIC_WRITE = 0x40000000
+        FILE_SHARE_READ = 0x00000001
+        FILE_SHARE_WRITE = 0x00000002
+        OPEN_EXISTING = 3
+        FILE_ATTRIBUTE_NORMAL = 0x80
+        INVALID_HANDLE_VALUE = wintypes.HANDLE(-1).value
+
+        for entry in os.scandir(output_dir):
+            if not entry.is_file():
+                continue
+            mtime_ns = entry.stat().st_mtime_ns
+            # Windows FILETIME: 100-ns intervals since 1601-01-01
+            ft_val = (mtime_ns // 100) + 116444736000000000
+            ft = wintypes.FILETIME(ft_val & 0xFFFFFFFF, ft_val >> 32)
+            handle = kernel32.CreateFileW(
+                entry.path,
+                GENERIC_WRITE,
+                FILE_SHARE_READ | FILE_SHARE_WRITE,
+                None,
+                OPEN_EXISTING,
+                FILE_ATTRIBUTE_NORMAL,
+                None,
+            )
+            if handle != INVALID_HANDLE_VALUE:
+                try:
+                    kernel32.SetFileTime(handle, ctypes.byref(ft), None, ctypes.byref(ft))
+                finally:
+                    kernel32.CloseHandle(handle)
+    except Exception:
+        pass
+
+
 def run_pipeline(args):
     start_time = time.time()
-    timestamp_str = time.strftime("%d %b %Y %H%M%S", time.localtime(start_time))
 
     os.makedirs(args.output_dir, exist_ok=True)
     cleanup_old_reports(args.output_dir)
@@ -260,8 +303,9 @@ def run_pipeline(args):
     update_triage_state(script_dir)
     update_manifest_state(script_dir)
 
+    custom_anomaly_report = bool(args.anomaly_report)
     if not args.anomaly_report:
-        args.anomaly_report = os.path.join(args.output_dir, f"anomaly report {timestamp_str}.csv")
+        args.anomaly_report = os.path.join(args.output_dir, "Anomaly Report - Findings.csv")
 
     scanner_path = os.path.join(script_dir, "metadata_scanner.py")
     detector_path = os.path.join(script_dir, "anomaly_engine.py")
@@ -320,11 +364,10 @@ def run_pipeline(args):
         "--scan-file", str(scan_file),
         "--output-dir", args.output_dir,
         "--root-dir", args.scan_dir,
-        "--timestamp", timestamp_str,
     ]
     _run_stage(index_cmd)
 
-    verification_html_out = os.path.join(args.output_dir, f"folder verification {timestamp_str}.html")
+    verification_html_out = os.path.join(args.output_dir, "Folder Report - Verification.html")
     ver_cmd = [
         sys.executable, verifier_path,
         "--scan-dir", args.scan_dir,
@@ -339,7 +382,11 @@ def run_pipeline(args):
     # ── Step 4: HTML Analyst Console & Integrated Risk Heatmap ─────────
     t_stage = time.time()
     console.print("\n[bold cyan]● Step 4/4[/] [bold white]Anomalies Report & Risk Heatmap Dashboard[/]")
-    html_out = str(Path(args.anomaly_report).with_suffix(".html"))
+    html_out = (
+        str(Path(args.anomaly_report).with_suffix(".html"))
+        if custom_anomaly_report
+        else os.path.join(args.output_dir, "Anomaly Report - Dashboard.html")
+    )
     gen_cmd = [
         sys.executable, generator_path,
         "-i", args.anomaly_report,
@@ -358,6 +405,7 @@ def run_pipeline(args):
     console.print(f"  [bold green]✔ [/] Anomalies & Risk Heatmap dashboard generated in [dim]{time.time() - t_stage:.1f}s[/]: [cyan]{Path(html_out).name}[/]")
 
     # ── Pipeline Finalization ───────────────────────────────────────
+    _sync_report_creation_times(args.output_dir)
     total_elapsed = time.time() - start_time
     console.print(f"\n[bold green]✔ [/] All pipeline operations finalized successfully in {total_elapsed:.1f}s.\n")
 

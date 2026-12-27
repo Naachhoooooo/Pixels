@@ -143,23 +143,18 @@ def _matches_folder_rule(folder_path: str, rule_path: str) -> bool:
 
 
 def locate_latest_scan_file(reports_dir: Path) -> Path:
-    """Find newest scan full *.csv or scan_full_*.csv in reports_dir."""
-    candidates = list(reports_dir.glob("scan full *.csv")) + list(reports_dir.glob("scan_full_*.csv"))
+    """Find newest Scan Report - Full Library.csv (or legacy scan full CSV) in reports_dir."""
+    exact_candidates = [p for name in ("Scan Report - Full Library.csv", "Scan - Full.csv", "scan full.csv") if (p := reports_dir / name).is_file()]
+    candidates = exact_candidates + list(reports_dir.glob("scan full *.csv")) + list(reports_dir.glob("scan_full_*.csv"))
     if not candidates:
-        raise FileNotFoundError(f"No scan full *.csv found in {reports_dir}")
+        raise FileNotFoundError(f"No scan full CSV found in {reports_dir}")
     candidates.sort(key=lambda p: p.stat().st_mtime, reverse=True)
     return candidates[0]
 
 
 def build_folder_index_and_tree(scan_file: Path, output_dir: Path, root_path: str = r"D:\RClone - Active", timestamp: str | None = None):
     t0 = time.time()
-
-    if not timestamp:
-        m = re.search(r"scan (?:full |full_)(.+?)\.csv", scan_file.name)
-        if m:
-            timestamp = m.group(1).strip()
-        else:
-            timestamp = time.strftime("%d %b %Y %H%M%S")
+    suffix = f" {timestamp}" if timestamp else ""
 
     # Read needed columns with optimized types
     usecols = ["filepath", "folder", "category", "status", "DateTimeOriginal", "MediaCreateDate", "CreateDate", "GPSDateStamp", "GPSPosition"]
@@ -292,7 +287,7 @@ def build_folder_index_and_tree(scan_file: Path, output_dir: Path, root_path: st
         "total_folders": len(folders_data),
         "folders": folders_data
     }
-    index_path = output_dir / f"folders index {timestamp}.json"
+    index_path = output_dir / f"Folder Report - Index{suffix}.json"
     with open(index_path, "w", encoding="utf-8") as f:
         json.dump(index_payload, f, indent=2, ensure_ascii=False)
 
@@ -350,10 +345,10 @@ def build_folder_index_and_tree(scan_file: Path, output_dir: Path, root_path: st
         tree_lines.append(f"\n[Additional Root: {orphan}]")
         render_subtree(orphan, "", tree_node_graph)
 
-    tree_txt_path = output_dir / f"folders tree {timestamp}.txt"
+    tree_txt_path = output_dir / f"Folder Report - Tree Structure{suffix}.txt"
     tree_txt_path.write_text("\n".join(tree_lines), encoding="utf-8")
 
-    tree_json_path = output_dir / f"folders tree {timestamp}.json"
+    tree_json_path = output_dir / f"Folder Report - Tree Structure{suffix}.json"
     with open(tree_json_path, "w", encoding="utf-8") as f:
         json.dump(tree_node_graph, f, indent=2, ensure_ascii=False)
 

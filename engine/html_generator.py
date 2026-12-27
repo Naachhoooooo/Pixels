@@ -590,7 +590,7 @@ def find_latest_scan_csv(csv_path: str, explicit_scan_file: str | None = None) -
             candidates = [
                 os.path.join(d, f)
                 for f in os.listdir(d)
-                if (f.startswith('scan full') or f.startswith('scan_full_')) and f.endswith('.csv')
+                if (f in ('Scan Report - Full Library.csv', 'Scan - Full.csv', 'scan full.csv') or f.lower().startswith(('scan report - full library ', 'scan full ', 'scan_full_', 'scan - full '))) and f.lower().endswith('.csv')
             ]
             if candidates:
                 candidates.sort(key=os.path.getmtime, reverse=True)

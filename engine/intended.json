@@ -437,10 +437,26 @@
     "Personal/VVIET 2022 - 2025/Theatre 27 May 2025": {
       "type": "single_event",
       "start": "2025-05-27 20:40:00",
-      "end": "2025-05-27 23:30:00",
+      "end": "2025-05-28 02:00:00",
       "allow_bursts": true,
-      "file_count": 36,
-      "reason": "Chaya Kada dinner and late-night movie gathering at theatre in Central Mysuru on 27 May 2025 (20:48-22:31 PM across iPhone 14, iPhone 13, and Galaxy S23)."
+      "file_count": 37,
+      "reason": "Chaya Kada dinner, late-night movie gathering at theatre in Central Mysuru on 27 May 2025, and post-movie parking lot exit IMG_5551.HEIC at 01:12 AM on 28 May (37 files across iPhone 14, iPhone 13, and Galaxy S23)."
+    },
+    "Personal/VVIET 2022 - 2025/Bannimandap 28 May 2025": {
+      "type": "single_event",
+      "start": "2025-05-28 21:20:00",
+      "end": "2025-05-28 22:35:00",
+      "allow_bursts": true,
+      "file_count": 8,
+      "reason": "Night hangout at Bannimandap in Mysuru on 28 May 2025 (21:24-22:26 IST across iPhone 14 and WhatsApp video 20250528_222602.mp4)."
+    },
+    "Personal/VVIET 2022 - 2025/Mysore Palace 11 Oct 2022": {
+      "type": "single_event",
+      "start": "2022-10-11 17:50:00",
+      "end": "2022-10-11 18:30:00",
+      "allow_bursts": true,
+      "file_count": 12,
+      "reason": "Evening visit to Mysore Palace illumination on 11 Oct 2022 (17:58-18:22 IST, 12 photos from Adikesav's realme 6)."
     },
     "Personal/VVIET 2022 - 2025/Iftaar Night 20 April 2023": {
       "type": "overnight_event",

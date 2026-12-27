@@ -121,7 +121,10 @@ def _load_scan_cache(app_root: str) -> dict[str, str]:
     reports_dir = os.path.join(app_root, "reports")
     if not os.path.exists(reports_dir):
         return date_map
-    scan_csvs = [f for f in os.listdir(reports_dir) if f.startswith("scan full ") and f.endswith(".csv")]
+    scan_csvs = [
+        f for f in os.listdir(reports_dir)
+        if (f in ("Scan Report - Full Library.csv", "Scan - Full.csv", "scan full.csv") or f.startswith("scan full ")) and f.endswith(".csv")
+    ]
     if not scan_csvs:
         return date_map
     scan_csvs.sort(key=lambda x: os.path.getmtime(os.path.join(reports_dir, x)), reverse=True)

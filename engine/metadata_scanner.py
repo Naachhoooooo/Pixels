@@ -460,12 +460,11 @@ class ReportManager:
         self.out_dir = output_dir
         self.quiet = quiet
         self.stack = ExitStack()
-        ts = datetime.now().strftime("%d %b %Y %H%M%S")
-        self.p_all     = output_dir / f"scan full {ts}.csv"
-        self.p_nodate  = output_dir / f"scan no date {ts}.csv"
-        self.p_corrupt = output_dir / f"scan corrupted {ts}.csv"
-        self.p_nogps   = output_dir / f"scan no gps {ts}.csv"
-        self.p_summary = output_dir / f"scan summary {ts}.txt"
+        self.p_all     = output_dir / "Scan Report - Full Library.csv"
+        self.p_nodate  = output_dir / "Scan Report - Missing Date.csv"
+        self.p_corrupt = output_dir / "Scan Report - Corrupted Files.csv"
+        self.p_nogps   = output_dir / "Scan Report - Missing GPS.csv"
+        self.p_summary = output_dir / "Scan Report - Summary.txt"
         
         self.w_all: CSVStreamWriter | None = None
         self.w_nodate: CSVStreamWriter | None = None
