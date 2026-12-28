@@ -13,7 +13,10 @@ Manages clean structured face-recognition storage under cache/vision/:
 from __future__ import annotations
 
 import base64
+import csv
+import hashlib
 import json
+import math
 import os
 import re
 import sqlite3
@@ -25,10 +28,20 @@ from typing import Dict, List, Optional, Tuple
 
 import numpy as np
 
+try:
+    import blake3 as _blake3_mod
+    def _new_hasher():
+        return _blake3_mod.blake3()
+except ImportError:
+    def _new_hasher():
+        return hashlib.sha256()
+
 ENGINE_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = ENGINE_DIR.parent
 DATA_DIR = ENGINE_DIR / "data"
+REPORTS_DIR = PROJECT_ROOT / "reports"
 PEOPLE_JSON = DATA_DIR / "people.json"
+EXCLUDED_JSON = DATA_DIR / "excluded.json"
 
 VISION_DIR = PROJECT_ROOT / "cache" / "vision"
 MODELS_DIR = VISION_DIR / "models"
@@ -82,6 +95,37 @@ def rename_avatars_to_names(
     return renamed
 
 
+def compute_content_hash(filepath: str | Path, chunk_size: int = 1024 * 1024) -> Optional[str]:
+    """Compute a fast content digest (BLAKE3 if installed, else SHA-256) for move/rename relinking."""
+    try:
+        h = _new_hasher()
+        with open(filepath, "rb") as f:
+            while chunk := f.read(chunk_size):
+                h.update(chunk)
+        return h.hexdigest()
+    except OSError:
+        return None
+
+
+def load_excluded_paths(excluded_path: Path = EXCLUDED_JSON) -> List[str]:
+    """Load normalized folder prefixes from engine/data/excluded.json."""
+    if not excluded_path.is_file():
+        return []
+    try:
+        data = json.loads(excluded_path.read_text(encoding="utf-8"))
+    except Exception:
+        return []
+    return [os.path.normcase(os.path.normpath(p)).rstrip("\\/") for p in data if isinstance(p, str) and p.strip()]
+
+
+def is_excluded_path(path_str: str, excludes: List[str]) -> bool:
+    """Return True if path_str sits inside any excluded folder prefix."""
+    if not excludes:
+        return False
+    norm = os.path.normcase(os.path.normpath(path_str)).rstrip("\\/")
+    return any(norm == ex or norm.startswith(ex + os.sep) for ex in excludes)
+
+
 def ensure_faces_schema(conn: sqlite3.Connection) -> None:
     conn.execute(
         """
@@ -89,10 +133,15 @@ def ensure_faces_schema(conn: sqlite3.Connection) -> None:
             filepath TEXT PRIMARY KEY,
             size INTEGER,
             mtime_ns INTEGER,
-            status TEXT
+            status TEXT,
+            content_hash TEXT
         )
         """
     )
+    cols = {row[1] for row in conn.execute("PRAGMA table_info(files)").fetchall()}
+    if "content_hash" not in cols:
+        conn.execute("ALTER TABLE files ADD COLUMN content_hash TEXT")
+
     conn.execute(
         """
         CREATE TABLE IF NOT EXISTS faces (
@@ -108,6 +157,8 @@ def ensure_faces_schema(conn: sqlite3.Connection) -> None:
         )
         """
     )
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_files_hash ON files(content_hash)")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_files_stat ON files(size, mtime_ns)")
     conn.execute("CREATE INDEX IF NOT EXISTS idx_faces_fp ON faces(filepath)")
     conn.execute("CREATE INDEX IF NOT EXISTS idx_faces_person ON faces(person_id)")
     conn.commit()
@@ -338,43 +389,98 @@ def migrate_legacy_vision_cache(
     }
 
 
+def _find_latest_scan_csv(reports_dir: Path = REPORTS_DIR) -> Optional[Path]:
+    if not reports_dir.is_dir():
+        return None
+    candidates: List[Path] = []
+    for pat in ("Scan Report - Full Library*.csv", "Scan - Full*.csv", "scan full*.csv", "scan_full_*.csv"):
+        candidates.extend(reports_dir.glob(pat))
+    if not candidates:
+        return None
+    return max(candidates, key=lambda p: p.stat().st_mtime)
+
+
+def _load_scan_places_map(scan_csv: Optional[Path], places_path: Path) -> Dict[str, str]:
+    """Build {normcase(filepath): place_name} from scan CSV GPSPosition + places.json."""
+    if not places_path.is_file():
+        return {}
+    if scan_csv is None:
+        scan_csv = _find_latest_scan_csv()
+    if scan_csv is None or not scan_csv.is_file():
+        return {}
+
+    try:
+        places = json.loads(places_path.read_text(encoding="utf-8")).get("places", [])
+    except Exception:
+        return {}
+    if not places:
+        return {}
+
+    parsed_places: List[Tuple[str, float, float, float]] = []
+    for pl in places:
+        plat, plon = pl.get("lat"), pl.get("lon")
+        name = pl.get("name")
+        if name and plat is not None and plon is not None:
+            parsed_places.append((str(name), float(plat), float(plon), float(pl.get("radius_km", 0.5))))
+    if not parsed_places:
+        return {}
+
+    fp_to_place: Dict[str, str] = {}
+    with open(scan_csv, "r", encoding="utf-8", errors="replace") as f:
+        for row in csv.DictReader(f):
+            fp = row.get("filepath", "")
+            gps = row.get("GPSPosition", "").strip()
+            if not fp or not gps or "," not in gps:
+                continue
+            try:
+                lat_s, lon_s = gps.split(",", 1)
+                lat, lon = float(lat_s.strip()), float(lon_s.strip())
+            except ValueError:
+                continue
+            if lat == 0.0 and lon == 0.0:
+                continue
+
+            best_name = None
+            best_dist = float("inf")
+            for pname, plat, plon, rad in parsed_places:
+                dlat = math.radians(lat - plat)
+                dlon = math.radians(lon - plon)
+                a = (
+                    math.sin(dlat / 2) ** 2
+                    + math.cos(math.radians(plat)) * math.cos(math.radians(lat)) * math.sin(dlon / 2) ** 2
+                )
+                km = 6371.0 * 2 * math.asin(min(1.0, math.sqrt(a)))
+                if km <= rad and km < best_dist:
+                    best_dist = km
+                    best_name = pname
+            if best_name:
+                fp_to_place[os.path.normcase(os.path.normpath(fp))] = best_name
+    return fp_to_place
+
+
+def _to_relative_library_folder(fp: str) -> str:
+    p = Path(fp)
+    parts = p.parts
+    if len(parts) > 2 and parts[1].lower().startswith("rclone"):
+        return str(Path(*parts[2:-1])) if len(parts) > 3 else ""
+    return str(p.parent)
+
+
 def sync_people_stats(
     db_path: Path = FACES_DB,
     people_path: Path = PEOPLE_JSON,
     places_path: Path = DATA_DIR / "places.json",
     scan_csv: Optional[Path] = None,
 ) -> int:
-    """Refresh face_count, photo_count, and top_folders in engine/data/people.json from faces.sqlite."""
+    """Refresh face_count, photo_count, top_folders, and top_places in people.json from faces.sqlite."""
     raw, _, _, _ = load_people_registry(people_path)
+    fp_to_place = _load_scan_places_map(scan_csv, places_path)
+
     conn = sqlite3.connect(str(db_path))
     try:
         rows = conn.execute(
             "SELECT person_id, filepath FROM faces WHERE person_id IS NOT NULL AND person_id != ''"
         ).fetchall()
-    finally:
-        conn.close()
-
-    face_counts: Counter[str] = Counter()
-    photos_by_person: Dict[str, set[str]] = {}
-    folder_counts: Dict[str, Counter[str]] = {}
-
-    for pid, fp in rows:
-        face_counts[pid] += 1
-        photos_by_person.setdefault(pid, set()).add(fp)
-        # Convert D:\RClone - Active\Personal\... -> Personal\...
-        rel = fp
-        if ":\\" in fp:
-            parts = Path(fp).parts
-            if len(parts) > 2 and parts[1].lower().startswith("rclone"):
-                rel = str(Path(*parts[2:-1]))
-            else:
-                rel = str(Path(fp).parent)
-        folder_counts.setdefault(pid, Counter())[rel] += 1
-
-    total_faces = 0
-    clustered_faces = 0
-    conn = sqlite3.connect(str(db_path))
-    try:
         total_faces = conn.execute("SELECT COUNT(*) FROM faces").fetchone()[0]
         clustered_faces = conn.execute(
             "SELECT COUNT(*) FROM faces WHERE person_id IS NOT NULL AND person_id != ''"
@@ -382,21 +488,45 @@ def sync_people_stats(
     finally:
         conn.close()
 
-    for p in raw.get("people", []):
+    face_counts: Counter[str] = Counter()
+    photos_by_person: Dict[str, set[str]] = {}
+    folder_counts: Dict[str, Counter[str]] = {}
+    place_counts: Dict[str, Counter[str]] = {}
+
+    for pid, fp in rows:
+        face_counts[pid] += 1
+        photos = photos_by_person.setdefault(pid, set())
+        is_new_photo = fp not in photos
+        photos.add(fp)
+        rel = _to_relative_library_folder(fp)
+        if rel:
+            folder_counts.setdefault(pid, Counter())[rel] += 1
+        if is_new_photo and fp_to_place:
+            place_name = fp_to_place.get(os.path.normcase(os.path.normpath(fp)))
+            if place_name:
+                place_counts.setdefault(pid, Counter())[place_name] += 1
+
+    people_list = raw.get("people", [])
+    for p in people_list:
         pid = p["id"]
-        if pid in face_counts:
-            p["face_count"] = face_counts[pid]
-            p["photo_count"] = len(photos_by_person.get(pid, ()))
-            p["top_folders"] = [
-                {"folder": fld, "count": cnt}
-                for fld, cnt in folder_counts.get(pid, Counter()).most_common(5)
+        p["face_count"] = int(face_counts.get(pid, 0))
+        p["photo_count"] = len(photos_by_person.get(pid, ()))
+        p["top_folders"] = [
+            {"folder": fld, "count": cnt}
+            for fld, cnt in folder_counts.get(pid, Counter()).most_common(5)
+        ]
+        if fp_to_place:
+            p["top_places"] = [
+                {"place": pl, "count": cnt}
+                for pl, cnt in place_counts.get(pid, Counter()).most_common(5)
             ]
 
-    raw["total_faces"] = total_faces
-    raw["clustered_faces"] = clustered_faces
-    raw["noise_faces"] = max(0, total_faces - clustered_faces)
+    raw["total_faces"] = int(total_faces)
+    raw["clustered_faces"] = int(clustered_faces)
+    raw["noise_faces"] = max(0, int(total_faces) - int(clustered_faces))
+    raw["cluster_count"] = len(people_list)
     atomic_write_json(people_path, raw)
-    return len(raw.get("people", []))
+    return len(people_list)
 
 
 if __name__ == "__main__":

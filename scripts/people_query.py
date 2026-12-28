@@ -20,8 +20,10 @@ from __future__ import annotations
 import argparse
 import base64
 import csv
+from datetime import date, datetime
 import html
 import json
+import math
 import os
 import sqlite3
 import sys
@@ -34,7 +36,14 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "engine"))
 
-from pixels_common import PROJECT_ROOT, REPORTS_DIR, get_latest_report, resolve_library_path  # noqa: E402
+from pixels_common import (  # noqa: E402
+    PROJECT_ROOT,
+    REPORTS_DIR,
+    get_latest_report,
+    load_places,
+    match_place,
+    resolve_library_path,
+)
 from vision_store import (  # noqa: E402
     AVATARS_DIR,
     DEFAULT_MATCH_THRESHOLD,
@@ -46,36 +55,135 @@ from vision_store import (  # noqa: E402
 )
 
 
-def _load_scan_dates() -> Dict[str, str]:
-    dates: Dict[str, str] = {}
+def _parse_exif_date(raw_str: str) -> Optional[date]:
+    s = (raw_str or "").strip()
+    if len(s) < 10:
+        return None
+    norm = s[:10].replace(":", "-")
+    try:
+        d = datetime.strptime(norm, "%Y-%m-%d").date()
+        return d if d.year >= 1980 else None
+    except ValueError:
+        return None
+
+
+def _load_scan_meta() -> Dict[str, Dict[str, object]]:
+    """Load {normcase(filepath): {'date_str', 'date', 'lat', 'lon'}} from latest scan full CSV."""
+    meta: Dict[str, Dict[str, object]] = {}
     csv_path = get_latest_report("scan full")
     if not csv_path or not os.path.isfile(csv_path):
-        return dates
+        return meta
     with open(csv_path, "r", encoding="utf-8", errors="replace") as f:
         for r in csv.DictReader(f):
             fp = r.get("filepath", "")
-            if fp:
-                dates[os.path.normcase(fp)] = (
-                    r.get("DateTimeOriginal") or r.get("CreateDate") or r.get("MediaCreateDate") or r.get("status") or ""
-                )
-    return dates
+            if not fp:
+                continue
+            dt_raw = (
+                r.get("DateTimeOriginal") or r.get("CreateDate") or r.get("MediaCreateDate") or ""
+            ).strip()
+            dt_obj = _parse_exif_date(dt_raw)
+            lat, lon = None, None
+            gps = (r.get("GPSPosition") or "").strip()
+            if gps and "," in gps:
+                try:
+                    lat_s, lon_s = gps.split(",", 1)
+                    lat_v, lon_v = float(lat_s.strip()), float(lon_s.strip())
+                    if lat_v != 0.0 or lon_v != 0.0:
+                        lat, lon = lat_v, lon_v
+                except ValueError:
+                    pass
+            meta[os.path.normcase(os.path.normpath(fp))] = {
+                "date_str": dt_raw or r.get("status") or "",
+                "date": dt_obj,
+                "lat": lat,
+                "lon": lon,
+            }
+    return meta
+
+
+def _load_scan_dates() -> Dict[str, str]:
+    return {fp: str(m.get("date_str") or "") for fp, m in _load_scan_meta().items()}
+
+
+def _load_folder_date_windows() -> Dict[str, Tuple[Optional[date], Optional[date], int, bool]]:
+    """Load {rel_folder_lower: (start_date, end_date, span_days, inferred)} from Folder Report - Index.json."""
+    idx_path = get_latest_report("folders index", ext=".json")
+    if not idx_path or not os.path.isfile(idx_path):
+        return {}
+    try:
+        data = json.loads(Path(idx_path).read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+
+    windows: Dict[str, Tuple[Optional[date], Optional[date], int, bool]] = {}
+    for full_path, info in data.get("folders", {}).items():
+        rel = _to_rel_folder_from_dir(full_path)
+        if not rel:
+            continue
+        ew = info.get("event_window") or {}
+        span = info.get("actual_exif_span") or {}
+        s_dt = _parse_exif_date(str(ew.get("start") or ""))
+        e_dt = _parse_exif_date(str(ew.get("end") or ""))
+        inferred = bool(ew.get("inferred_from_name"))
+        if s_dt is None and e_dt is None:
+            s_dt = _parse_exif_date(str(span.get("earliest") or ""))
+            e_dt = _parse_exif_date(str(span.get("latest") or ""))
+            inferred = False
+        if s_dt is not None and e_dt is not None and s_dt > e_dt:
+            s_dt, e_dt = e_dt, s_dt
+        span_days = (e_dt - s_dt).days if (s_dt is not None and e_dt is not None) else 9999
+        windows[os.path.normcase(rel)] = (s_dt, e_dt, span_days, inferred)
+    return windows
+
+
+def _to_rel_folder_from_file(fp: str) -> str:
+    parts = Path(fp).parts
+    if len(parts) > 3 and parts[1].lower().startswith("rclone"):
+        return str(Path(*parts[2:-1]))
+    return str(Path(fp).parent)
+
+
+def _to_rel_folder_from_dir(dir_path: str) -> str:
+    parts = Path(dir_path).parts
+    if len(parts) > 2 and parts[1].lower().startswith("rclone"):
+        return str(Path(*parts[2:]))
+    return str(Path(dir_path))
 
 
 def _resolve_person_ids(query_names: List[str], ids: List[str], names: List[str]) -> List[str]:
     resolved: List[str] = []
-    name_map = {n.lower(): pid for pid, n in zip(ids, names)}
+    seen: set[str] = set()
     id_set = set(ids)
+    exact_name_map: Dict[str, List[str]] = {}
+    for pid, n in zip(ids, names):
+        exact_name_map.setdefault(n.strip().lower(), []).append(pid)
+
     for q in query_names:
-        ql = q.strip().lower()
-        if q.strip() in id_set:
-            resolved.append(q.strip())
-        elif ql in name_map:
-            resolved.append(name_map[ql])
+        qs = q.strip()
+        ql = qs.lower()
+        if qs in id_set:
+            matches = [qs]
+        elif ql in exact_name_map:
+            matches = exact_name_map[ql]
+            if len(matches) > 1:
+                print(
+                    f"Note: '{qs}' matches {len(matches)} clusters ({', '.join(matches)}); including all. "
+                    f"Pass a specific ID to disambiguate.",
+                    file=sys.stderr,
+                )
         else:
-            partial = [pid for pid, n in zip(ids, names) if ql in n.lower()]
-            if not partial:
+            matches = [pid for pid, n in zip(ids, names) if ql in n.lower()]
+            if not matches:
                 raise ValueError(f"Person not found in people.json: '{q}'")
-            resolved.append(partial[0])
+            if len(matches) > 1:
+                print(
+                    f"Note: partial match '{qs}' -> {', '.join(matches)}",
+                    file=sys.stderr,
+                )
+        for pid in matches:
+            if pid not in seen:
+                seen.add(pid)
+                resolved.append(pid)
     return resolved
 
 
@@ -173,40 +281,163 @@ def identify_photo(image_path: str, threshold: float = DEFAULT_MATCH_THRESHOLD) 
 
 
 def route_folder_by_people(folder: str) -> List[Dict[str, object]]:
+    """Suggest destination folders combining EXIF date windows, GPS places, and IDF-weighted people overlap."""
     folder_abs = resolve_library_path(folder)
     if not os.path.isdir(folder_abs):
         raise FileNotFoundError(f"Folder not found: {folder_abs}")
     folder_norm = os.path.normcase(folder_abs).rstrip("\\/")
 
-    raw, ids, names, _ = load_people_registry()
+    raw, _, _, _ = load_people_registry()
     id_to_person = {p["id"]: p for p in raw.get("people", [])}
     idx = load_face_index_npz()
     fps = idx["filepaths"]
     pids = idx["person_ids"]
 
+    scan_meta = _load_scan_meta()
+    folder_windows = _load_folder_date_windows()
+    places = load_places()
+
+    # Build per-folder people photo sets + places from entire indexed library (excluding Organize)
     by_photo: Dict[str, List[str]] = {}
+    folder_people: Dict[str, Counter[str]] = {}
+    folder_display: Dict[str, str] = {}
+    folder_places: Dict[str, Counter[str]] = {}
+    person_folder_df: Counter[str] = Counter()
+    seen_photo_person_folder: set[Tuple[str, str, str]] = set()
+
     for i in range(len(fps)):
         fp = str(fps[i])
-        if os.path.normcase(fp).startswith(folder_norm + os.sep):
-            pid = str(pids[i])
-            if pid:
-                by_photo.setdefault(fp, []).append(pid)
+        pid = str(pids[i])
+        if not pid:
+            continue
+        fp_norm = os.path.normcase(os.path.normpath(fp))
+        if fp_norm.startswith(folder_norm + os.sep):
+            by_photo.setdefault(fp, []).append(pid)
+
+        rel_fld = _to_rel_folder_from_file(fp)
+        if not rel_fld or any(part.lower() == "organize" for part in Path(rel_fld).parts):
+            continue
+        rel_key = os.path.normcase(rel_fld)
+        folder_display.setdefault(rel_key, rel_fld)
+
+        dedup_key = (fp_norm, pid, rel_key)
+        if dedup_key not in seen_photo_person_folder:
+            seen_photo_person_folder.add(dedup_key)
+            if rel_key not in folder_people or pid not in folder_people[rel_key]:
+                person_folder_df[pid] += 1
+            folder_people.setdefault(rel_key, Counter())[pid] += 1
+
+        meta = scan_meta.get(fp_norm)
+        if meta and meta.get("lat") is not None and meta.get("lon") is not None:
+            pname = match_place(float(meta["lat"]), float(meta["lon"]), places)
+            if pname:
+                folder_places.setdefault(rel_key, Counter())[pname] += 1
+
+    total_folders = max(1, len(folder_people))
+    idf = {pid: math.log((1.0 + total_folders) / (1.0 + df)) + 1.0 for pid, df in person_folder_df.items()}
 
     rows: List[Dict[str, object]] = []
     for fp in sorted(by_photo):
         found_pids = sorted(set(by_photo[fp]))
-        people_names = [id_to_person[p]["name"] for p in found_pids if p in id_to_person]
-        folder_votes: Counter[str] = Counter()
+        people_names = [str(id_to_person[p].get("name") or p) if p in id_to_person else p for p in found_pids]
+
+        fp_norm = os.path.normcase(os.path.normpath(fp))
+        meta = scan_meta.get(fp_norm, {})
+        photo_dt: Optional[date] = meta.get("date")  # type: ignore[assignment]
+        photo_date_str = str(meta.get("date_str") or "")
+        photo_place = ""
+        if meta.get("lat") is not None and meta.get("lon") is not None:
+            photo_place = match_place(float(meta["lat"]), float(meta["lon"]), places) or ""
+
+        # Candidate folders: all non-Organize folders sharing >=1 person (or in top_folders)
+        candidates: set[str] = set()
+        for rel_key, pcounts in folder_people.items():
+            if any(pid in pcounts for pid in found_pids):
+                candidates.add(rel_key)
         for pid in found_pids:
             for tf in id_to_person.get(pid, {}).get("top_folders", []):
-                fld = tf.get("folder", "")
-                if "Organize" not in fld:
-                    folder_votes[fld] += int(tf.get("count", 1))
-        top_dest = folder_votes.most_common(1)[0][0] if folder_votes else ""
+                fld = str(tf.get("folder") or "")
+                if fld and not any(part.lower() == "organize" for part in Path(fld).parts):
+                    fk = os.path.normcase(fld)
+                    folder_display.setdefault(fk, fld)
+                    candidates.add(fk)
+
+        is_screenshot = Path(fp).name.lower().startswith("screenshot")
+        query_idf_sum = sum(idf.get(pid, 1.0) for pid in found_pids) or 1.0
+        best_folder = ""
+        best_score = -999.0
+        best_reason = "no match"
+
+        for cand_key in candidates:
+            cand_disp = folder_display.get(cand_key, cand_key)
+            if not is_screenshot and any(part.lower() in ("screenshots", "screen recordings") for part in Path(cand_disp).parts):
+                continue
+
+            pcounts = folder_people.get(cand_key, Counter())
+            overlap_pids = [pid for pid in found_pids if pcounts.get(pid, 0) > 0]
+            people_score = sum(idf.get(pid, 1.0) for pid in overlap_pids) / query_idf_sum
+
+            # Date alignment against Folder Report - Index.json
+            date_bonus = 0.0
+            date_tag = "undated"
+            c_start, c_end, span_days, inferred = folder_windows.get(cand_key, (None, None, 9999, False))
+            if photo_dt is not None and (c_start is not None or c_end is not None):
+                s_d = c_start or c_end
+                e_d = c_end or c_start
+                if s_d <= photo_dt <= e_d:
+                    dist_days = 0
+                elif photo_dt < s_d:
+                    dist_days = (s_d - photo_dt).days
+                else:
+                    dist_days = (photo_dt - e_d).days
+
+                if dist_days <= 1:
+                    if span_days <= 14:
+                        date_bonus = 1.6 if inferred else 1.2
+                        date_tag = "exact-date"
+                    elif span_days <= 60:
+                        date_bonus = 0.6
+                        date_tag = "month-span"
+                    else:
+                        date_bonus = 0.25
+                        date_tag = "wide-span"
+                elif dist_days <= 3:
+                    date_bonus = 0.9 if span_days <= 14 else 0.4
+                    date_tag = f"±{dist_days}d"
+                elif dist_days <= 14:
+                    date_bonus = 0.1
+                    date_tag = f"±{dist_days}d"
+                else:
+                    date_bonus = -2.0
+                    date_tag = f"date-mismatch({dist_days}d)"
+
+            # Place alignment
+            place_bonus = 0.0
+            place_tag = ""
+            if photo_place:
+                cand_name = cand_disp.lower()
+                if photo_place.lower() in cand_name or folder_places.get(cand_key, Counter()).get(photo_place, 0) > 0:
+                    place_bonus = 0.6
+                    place_tag = f"+place({photo_place})"
+
+            total_score = people_score + date_bonus + place_bonus
+            if total_score > best_score:
+                best_score = total_score
+                best_folder = cand_disp
+                best_reason = f"{date_tag} | cast {len(overlap_pids)}/{len(found_pids)}{place_tag}"
+
+        if best_score <= 0.0:
+            best_folder = ""
+            best_reason = "no confident date/people match"
+
         rows.append({
             "filepath": fp,
+            "exif_date": photo_date_str,
+            "place": photo_place,
             "people": ", ".join(people_names),
-            "suggested_folder": top_dest,
+            "suggested_folder": best_folder,
+            "score": round(max(0.0, best_score), 3),
+            "reason": best_reason,
         })
     return rows
 
@@ -238,25 +469,29 @@ def generate_people_report(out_html: Optional[str] = None) -> str:
     cards = []
     for p in people:
         pid = p["id"]
-        name = html.escape(str(p.get("name", pid)))
+        display_name = str(p.get("name") or pid)
+        name = html.escape(display_name)
         grp = html.escape(str(p.get("group") or "Ungrouped"))
         photos = int(p.get("photo_count", 0))
         faces = int(p.get("face_count", 0))
         top_f = p.get("top_folders", [])
         top_folder = html.escape(top_f[0]["folder"]) if top_f else "—"
+        top_pl = p.get("top_places", [])
+        top_place = html.escape(top_pl[0]["place"]) if top_pl else ""
+        loc_line = f"{top_folder} • {top_place}" if top_place else top_folder
         avatar_path = AVATARS_DIR / avatar_map.get(pid, f"{pid}.jpg")
         if avatar_path.is_file():
             b64 = base64.b64encode(avatar_path.read_bytes()).decode("ascii")
             img_tag = f'<img src="data:image/jpeg;base64,{b64}" alt="{name}" />'
         else:
-            img_tag = f'<div class="placeholder">{name[:1]}</div>'
+            img_tag = f'<div class="placeholder">{html.escape(display_name[:1])}</div>'
 
         cards.append(
             f'<div class="card" data-name="{name.lower()}" data-group="{grp.lower()}">'
             f'<div class="avatar">{img_tag}</div>'
             f'<div class="meta"><div class="name">{name}</div>'
             f'<div class="sub">{photos:,} photos • {faces:,} faces • {grp}</div>'
-            f'<div class="fld" title="{top_folder}">{top_folder}</div></div></div>'
+            f'<div class="fld" title="{loc_line}">{loc_line}</div></div></div>'
         )
 
     doc = f"""<!doctype html>
@@ -342,9 +577,11 @@ def main() -> None:
 
     if args.route_folder:
         rows = route_folder_by_people(args.route_folder)
-        print(f"\nPeople-based folder suggestions for {args.route_folder} ({len(rows)} photo(s)):")
+        print(f"\nPeople+Date+Place folder suggestions for {args.route_folder} ({len(rows)} photo(s)):")
         for r in rows[:args.top]:
-            print(f"  {Path(str(r['filepath'])).name:<30} | [{r['people']}] -> {r['suggested_folder']}")
+            dest = r["suggested_folder"] or "—"
+            dt_tag = str(r["exif_date"])[:10] if r["exif_date"] else "no-date"
+            print(f"  {Path(str(r['filepath'])).name:<28} | {dt_tag:<10} | [{r['people']}] -> {dest} ({r['reason']})")
         _export_rows(args.json_out, args.csv_out, rows)
         return
 
@@ -362,7 +599,11 @@ def main() -> None:
         target_pids = _resolve_person_ids(q_list, ids, names)
         matches = query_by_people(target_pids, require_all=args.all, top_k=args.top)
         dates = _load_scan_dates()
-        label = (" + " if args.all else ", ").join(id_to_name[p] for p in target_pids)
+        name_counts = Counter(id_to_name[p] for p in target_pids)
+        label = (" + " if args.all else ", ").join(
+            f"{id_to_name[p]} ({p})" if name_counts[id_to_name[p]] > 1 else id_to_name[p]
+            for p in target_pids
+        )
         print(f"\nTop {len(matches)} photos with [{label}]:")
         export = []
         for fp, avg_s, pids_found in matches:

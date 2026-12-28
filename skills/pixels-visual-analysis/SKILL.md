@@ -28,11 +28,14 @@ Use [`scripts/contact_sheet.py`](../../scripts/contact_sheet.py) for mixed image
 ### Mode B: Multi-Frame Video Strip (`start / mid / end`)
 Use `python d:\Projects\Pixels\scripts\contact_sheet.py --files <videos...> --video-strips --output <name.jpg>` for `.mp4` / `.mov` batches where a single middle frame can miss quick transitions (e.g., Snapchat filter clips, car/bike rides, mall escalators), sampling **3 frames per video** (`frame 0`, `total // 2`, `total - 2`).
 
-### Mode D: Perceptual Visual Similarity Search (`visual_search.py`)
-Use [`scripts/visual_search.py`](../../scripts/visual_search.py) (`pHash` + `dHash` + 48-D CIE Lab color-structure vector, cached in `cache/similarity/visual_index.npz`) when locating matching scenes, outfits, or duplicate re-encodes across the library:
+### Mode D: Perceptual Visual & Facial Similarity Search (`visual_search.py` + `people_query.py`)
+Use [`scripts/visual_search.py`](../../scripts/visual_search.py) (`pHash` + `dHash` + 48-D CIE Lab color-structure vector in `cache/similarity/visual_index.npz`, optionally paired with InsightFace embeddings in `cache/vision/face_index.npz`) when locating matching scenes, people, outfits, or duplicate re-encodes across the library:
 - **Find same-scene / same-event matches**: `python d:\Projects\Pixels\scripts\visual_search.py "<target_image>" --mode sequence --top 15 --sheet`
+- **Find same-person / same-cast matches (across lighting & outfits)**: `python d:\Projects\Pixels\scripts\visual_search.py "<target_image>" --cached-only --mode faces --top 15 --sheet`
+- **Hybrid scene + face search filtered to specific people**: `python d:\Projects\Pixels\scripts\visual_search.py "<target_image>" --cached-only --mode sequence --with-faces --people "Ajmal,Hashir" --all-people`
 - **Find near-duplicates / WhatsApp compressions**: `python d:\Projects\Pixels\scripts\visual_search.py "<target_image>" --mode dupe --scope "Personal\VVIET 2022 - 2025"`
-- **Refresh index only**: `python d:\Projects\Pixels\scripts\visual_search.py --index-only`
+- **Identify faces or query by person (`people_query.py`)**: `python d:\Projects\Pixels\scripts\people_query.py --who "<target_image>"` or `--people "Ajmal,Hashir" --all`
+- **Refresh visual index only**: `python d:\Projects\Pixels\scripts\visual_search.py --index-only`
 
 ### Mode C: Artifact-Embedded Visual Analysis Report (Default for Manual Review)
 Use **[`pixels-intelligent-report`](../pixels-intelligent-report/SKILL.md)** for the full multi-section `.md` report template and conditional trigger matrix (Staging/Candidate + Suggested Destination + conditional Same-Day Context sheets embedded directly inside `<appDataDir>\brain\<conversation-id>\sheets\` rather than `exports/`).

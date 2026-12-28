@@ -62,6 +62,22 @@ from pixels_common import (  # noqa: E402
     resolve_library_path,
 )
 
+_ENGINE_DIR = os.path.join(PROJECT_ROOT, "engine")
+if _ENGINE_DIR not in sys.path:
+    sys.path.insert(0, _ENGINE_DIR)
+
+try:
+    from vision_store import (
+        DEFAULT_MATCH_THRESHOLD,
+        FACES_DB,
+        load_face_index_npz,
+        load_people_registry,
+        match_embeddings_to_people,
+    )
+    _HAS_VISION = True
+except ImportError:
+    _HAS_VISION = False
+
 IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".heic", ".heif", ".bmp", ".tif", ".tiff"}
 VIDEO_EXTS = {".mp4", ".mov", ".m4v", ".3gp"}
 CACHE_DIR = os.path.join(PROJECT_ROOT, "cache", "similarity")
@@ -662,6 +678,159 @@ def _orb_similarity(orb, bf, q_kp, q_des, cand_path: str) -> float:
     return float(min(1.0, inliers / denom))
 
 
+def _load_face_context(
+    target_path: Optional[str] = None,
+    allow_live_extract: bool = False,
+) -> Optional[Dict[str, object]]:
+    """
+    Load cached face_index.npz + people.json for <5ms face-aware search & annotation.
+    Returns None gracefully if vision cache is absent.
+    """
+    if not _HAS_VISION:
+        return None
+    try:
+        idx = load_face_index_npz()
+        _, ids, names, centroids = load_people_registry()
+    except FileNotFoundError:
+        return None
+
+    id_to_name = dict(zip(ids, names))
+    fps = idx["filepaths"]
+    pids = idx["person_ids"]
+    embs = idx["embeddings"]
+
+    fp_to_pids: Dict[str, set[str]] = {}
+    fp_to_embs: Dict[str, List[np.ndarray]] = {}
+    for i in range(len(fps)):
+        fp_norm = os.path.normcase(os.path.normpath(str(fps[i])))
+        pid = str(pids[i])
+        if pid:
+            fp_to_pids.setdefault(fp_norm, set()).add(pid)
+        fp_to_embs.setdefault(fp_norm, []).append(embs[i])
+
+    fp_to_mat: Dict[str, np.ndarray] = {
+        k: np.vstack(v).astype(np.float32) for k, v in fp_to_embs.items()
+    }
+
+    target_mat: Optional[np.ndarray] = None
+    target_pids: set[str] = set()
+    if target_path:
+        t_norm = os.path.normcase(os.path.normpath(target_path))
+        if t_norm in fp_to_mat:
+            target_mat = fp_to_mat[t_norm]
+            target_pids = fp_to_pids.get(t_norm, set())
+        elif allow_live_extract and os.path.isfile(target_path):
+            try:
+                from face_indexer import _init_insightface, _read_bgr_image
+                bgr = _read_bgr_image(target_path)
+                if bgr is not None:
+                    app = _init_insightface()
+                    detected = app.get(bgr)
+                    if detected:
+                        t_embs = np.vstack([f.normed_embedding.astype(np.float32) for f in detected])
+                        assigned, _ = match_embeddings_to_people(
+                            t_embs, ids, centroids, threshold=DEFAULT_MATCH_THRESHOLD
+                        )
+                        target_mat = t_embs
+                        target_pids = {p for p in assigned if p}
+            except Exception:
+                pass
+
+    return {
+        "ids": ids,
+        "names": names,
+        "id_to_name": id_to_name,
+        "fp_to_pids": fp_to_pids,
+        "fp_to_mat": fp_to_mat,
+        "target_mat": target_mat,
+        "target_pids": target_pids,
+    }
+
+
+def _resolve_filter_pids(people_arg: Optional[str], face_ctx: Optional[Dict[str, object]]) -> Optional[set[str]]:
+    if not people_arg:
+        return None
+    if not face_ctx:
+        raise RuntimeError("Face index (cache/vision/face_index.npz) is required for --people filtering.")
+    ids: List[str] = face_ctx["ids"]  # type: ignore[assignment]
+    names: List[str] = face_ctx["names"]  # type: ignore[assignment]
+    id_set = set(ids)
+    exact_map: Dict[str, List[str]] = {}
+    for pid, n in zip(ids, names):
+        exact_map.setdefault(n.strip().lower(), []).append(pid)
+
+    resolved: set[str] = set()
+    for raw_q in people_arg.split(","):
+        qs = raw_q.strip()
+        if not qs:
+            continue
+        ql = qs.lower()
+        if qs in id_set:
+            resolved.add(qs)
+        elif ql in exact_map:
+            resolved.update(exact_map[ql])
+        else:
+            partial = [pid for pid, n in zip(ids, names) if ql in n.lower()]
+            if not partial:
+                raise ValueError(f"Person not found in people.json: '{qs}'")
+            resolved.update(partial)
+    return resolved
+
+
+def _pair_face_similarity(
+    q_mat: Optional[np.ndarray],
+    q_pids: set[str],
+    c_mat: Optional[np.ndarray],
+    c_pids: set[str],
+) -> float:
+    """Compute [0, 1] facial similarity between query and candidate photo faces."""
+    if q_mat is None or c_mat is None or len(q_mat) == 0 or len(c_mat) == 0:
+        return 0.0
+    sims = np.clip(q_mat @ c_mat.T, 0.0, 1.0)
+    # Average of each query face's best match in candidate (capped cleanly)
+    best_per_q = sims.max(axis=1)
+    emb_sim = float(best_per_q.mean())
+    if q_pids and c_pids:
+        shared = len(q_pids & c_pids)
+        if shared > 0:
+            cast_bonus = 0.15 * (shared / max(len(q_pids), len(c_pids)))
+            return float(min(1.0, emb_sim + cast_bonus))
+    return emb_sim
+
+
+def _format_people_names(fp: str, face_ctx: Optional[Dict[str, object]]) -> str:
+    if not face_ctx:
+        return ""
+    fp_norm = os.path.normcase(os.path.normpath(fp))
+    pids = face_ctx["fp_to_pids"].get(fp_norm, set())  # type: ignore[union-attr]
+    if not pids:
+        return ""
+    id_to_name: Dict[str, str] = face_ctx["id_to_name"]  # type: ignore[assignment]
+    return ", ".join(sorted(id_to_name.get(p, p) for p in pids))
+
+
+def _apply_people_mask(
+    paths: np.ndarray,
+    mask: np.ndarray,
+    filter_pids: Optional[set[str]],
+    require_all_people: bool,
+    face_ctx: Optional[Dict[str, object]],
+) -> np.ndarray:
+    if not filter_pids or not face_ctx:
+        return mask
+    fp_to_pids: Dict[str, set[str]] = face_ctx["fp_to_pids"]  # type: ignore[assignment]
+    for i in np.nonzero(mask)[0]:
+        fp_norm = os.path.normcase(os.path.normpath(str(paths[i])))
+        present = fp_to_pids.get(fp_norm, set())
+        if require_all_people:
+            if not filter_pids.issubset(present):
+                mask[i] = False
+        else:
+            if not (present & filter_pids):
+                mask[i] = False
+    return mask
+
+
 def search_similar(
     index: Dict[str, np.ndarray],
     target_path: str,
@@ -679,7 +848,11 @@ def search_similar(
     status_filter: Optional[str] = None,
     date_range: Optional[Tuple[str, str]] = None,
     scan_meta: Optional[Dict[str, Tuple[str, str]]] = None,
-) -> List[Tuple[float, float, float, Optional[float], str]]:
+    face_ctx: Optional[Dict[str, object]] = None,
+    with_faces: bool = False,
+    filter_pids: Optional[set[str]] = None,
+    require_all_people: bool = False,
+) -> List[Tuple[float, float, float, Optional[float], Optional[float], str]]:
     fp_res = _compute_fingerprint(target_path)
     if fp_res is None:
         raise RuntimeError(f"Could not decode target image: {target_path}")
@@ -697,6 +870,7 @@ def search_similar(
         date_range=date_range,
         exclude_path=target_path,
     )
+    mask = _apply_people_mask(paths, mask, filter_pids, require_all_people, face_ctx)
     idx_candidates = np.nonzero(mask)[0]
     if len(idx_candidates) == 0:
         return []
@@ -724,38 +898,85 @@ def search_similar(
         )
     elif mode == "sequence":
         scores = (0.65 * scene_sim + 0.20 * ph_sim + 0.15 * dh_sim) * asp_penalty
+    elif mode == "faces":
+        if not face_ctx or face_ctx.get("target_mat") is None:
+            raise RuntimeError("Target image has no detected/indexed faces for --mode faces.")
+        q_mat = face_ctx["target_mat"]
+        q_pids = face_ctx["target_pids"]
+        fp_to_mat: Dict[str, np.ndarray] = face_ctx["fp_to_mat"]  # type: ignore[assignment]
+        fp_to_pids: Dict[str, set[str]] = face_ctx["fp_to_pids"]  # type: ignore[assignment]
+        min_ratio = max(0.0, min(1.0, min_score / 100.0))
+        face_results: List[Tuple[float, float, float, Optional[float], Optional[float], str]] = []
+        for loc, gi in enumerate(idx_candidates.tolist()):
+            cand_path = str(paths[gi])
+            c_norm = os.path.normcase(os.path.normpath(cand_path))
+            c_mat = fp_to_mat.get(c_norm)
+            if c_mat is None:
+                continue
+            f_sim = _pair_face_similarity(q_mat, q_pids, c_mat, fp_to_pids.get(c_norm, set()))  # type: ignore[arg-type]
+            blended = 0.85 * f_sim + 0.15 * float(scene_sim[loc])
+            if blended >= min_ratio:
+                face_results.append((blended, float(scene_sim[loc]), float(struct_sim[loc]), None, f_sim, cand_path))
+        face_results.sort(key=lambda x: -x[0])
+        return face_results[:top_k]
     else:
         scores = (0.45 * scene_sim + 0.30 * ph_sim + 0.25 * dh_sim) * asp_penalty
 
-    pool_k = min(max(top_k, rerank_top) if rerank else top_k, len(scores))
+    use_face_rerank = bool(with_faces and face_ctx and face_ctx.get("target_mat") is not None)
+    pool_size = max(top_k, rerank_top, 120 if use_face_rerank else top_k)
+    pool_k = min(pool_size if (rerank or use_face_rerank) else top_k, len(scores))
     top_local = np.argpartition(-scores, pool_k - 1)[:pool_k]
     top_local = top_local[np.argsort(-scores[top_local])]
     min_ratio = max(0.0, min(1.0, min_score / 100.0))
 
-    if not rerank:
-        results: List[Tuple[float, float, float, Optional[float], str]] = []
+    if not rerank and not use_face_rerank:
+        results: List[Tuple[float, float, float, Optional[float], Optional[float], str]] = []
         for loc in top_local[:top_k]:
             sc = float(scores[loc])
             if sc < min_ratio:
                 continue
             gi = int(idx_candidates[loc])
-            results.append((sc, float(scene_sim[loc]), float(struct_sim[loc]), None, str(paths[gi])))
+            cand_path = str(paths[gi])
+            f_sim = None
+            if face_ctx and face_ctx.get("target_mat") is not None:
+                c_norm = os.path.normcase(os.path.normpath(cand_path))
+                c_mat = face_ctx["fp_to_mat"].get(c_norm)  # type: ignore[union-attr]
+                if c_mat is not None:
+                    f_sim = _pair_face_similarity(face_ctx["target_mat"], face_ctx["target_pids"], c_mat, face_ctx["fp_to_pids"].get(c_norm, set()))  # type: ignore[arg-type, union-attr]
+            results.append((sc, float(scene_sim[loc]), float(struct_sim[loc]), None, f_sim, cand_path))
         return results
 
-    q_gray = _load_gray_for_orb(target_path)
-    orb = cv2.ORB_create(nfeatures=400)
-    bf = cv2.BFMatcher(cv2.NORM_HAMMING)
-    q_kp, q_des = orb.detectAndCompute(q_gray, None) if q_gray is not None else ([], None)
+    q_kp, q_des, orb, bf = [], None, None, None
+    if rerank:
+        q_gray = _load_gray_for_orb(target_path)
+        orb = cv2.ORB_create(nfeatures=400)
+        bf = cv2.BFMatcher(cv2.NORM_HAMMING)
+        q_kp, q_des = orb.detectAndCompute(q_gray, None) if q_gray is not None else ([], None)
 
-    reranked: List[Tuple[float, float, float, Optional[float], str]] = []
+    reranked: List[Tuple[float, float, float, Optional[float], Optional[float], str]] = []
     for loc in top_local:
         gi = int(idx_candidates[loc])
         cand_path = str(paths[gi])
-        orb_s = _orb_similarity(orb, bf, q_kp, q_des, cand_path)
         coarse_s = float(scores[loc])
-        blended = 0.55 * coarse_s + 0.45 * orb_s
+        orb_s = _orb_similarity(orb, bf, q_kp, q_des, cand_path) if rerank else None
+        blended = (0.55 * coarse_s + 0.45 * orb_s) if orb_s is not None else coarse_s
+
+        f_sim = None
+        if face_ctx and face_ctx.get("target_mat") is not None:
+            c_norm = os.path.normcase(os.path.normpath(cand_path))
+            c_mat = face_ctx["fp_to_mat"].get(c_norm)  # type: ignore[union-attr]
+            if c_mat is not None:
+                f_sim = _pair_face_similarity(
+                    face_ctx["target_mat"],  # type: ignore[arg-type]
+                    face_ctx["target_pids"],  # type: ignore[arg-type]
+                    c_mat,
+                    face_ctx["fp_to_pids"].get(c_norm, set()),  # type: ignore[union-attr]
+                )
+                if use_face_rerank:
+                    blended = 0.65 * blended + 0.35 * f_sim
+
         if blended >= min_ratio:
-            reranked.append((blended, float(scene_sim[loc]), float(struct_sim[loc]), orb_s, cand_path))
+            reranked.append((blended, float(scene_sim[loc]), float(struct_sim[loc]), orb_s, f_sim, cand_path))
 
     reranked.sort(key=lambda x: -x[0])
     return reranked[:top_k]
@@ -865,6 +1086,10 @@ def match_folder_to_library(
     ignore_color: bool = False,
     ignore_aspect: bool = False,
     custom_weights: Optional[Tuple[float, float, float]] = None,
+    face_ctx: Optional[Dict[str, object]] = None,
+    with_faces: bool = False,
+    filter_pids: Optional[set[str]] = None,
+    require_all_people: bool = False,
 ) -> List[Dict[str, object]]:
     """Query every image in `folder` against the rest of the indexed library."""
     folder_abs = resolve_library_path(folder)
@@ -885,6 +1110,12 @@ def match_folder_to_library(
 
     results: List[Dict[str, object]] = []
     for idx_t, t_path in enumerate(targets, 1):
+        t_ctx = face_ctx
+        if with_faces and face_ctx is not None:
+            t_norm = os.path.normcase(os.path.normpath(t_path))
+            t_mat = face_ctx["fp_to_mat"].get(t_norm)  # type: ignore[union-attr]
+            t_pids = face_ctx["fp_to_pids"].get(t_norm, set())  # type: ignore[union-attr]
+            t_ctx = dict(face_ctx, target_mat=t_mat, target_pids=t_pids)
         matches = search_similar(
             index,
             t_path,
@@ -899,13 +1130,19 @@ def match_folder_to_library(
             min_score=min_score,
             status_filter="has_date",
             scan_meta=scan_meta,
+            face_ctx=t_ctx,
+            with_faces=with_faces,
+            filter_pids=filter_pids,
+            require_all_people=require_all_people,
         )
-        top_score, _, _, orb_s, best_fp = matches[0] if matches else (0.0, 0.0, 0.0, None, "")
+        top_score, _, _, orb_s, face_s, best_fp = matches[0] if matches else (0.0, 0.0, 0.0, None, None, "")
         best_dt = scan_meta.get(os.path.normcase(best_fp), ("", ""))[0] if best_fp else ""
         results.append({
             "source": t_path,
             "best_score_pct": round(top_score * 100, 1),
             "orb_pct": round(orb_s * 100, 1) if orb_s is not None else None,
+            "face_pct": round(face_s * 100, 1) if face_s is not None else None,
+            "people": _format_people_names(t_path, face_ctx),
             "suggested_folder": os.path.dirname(best_fp) if best_fp else "",
             "anchor_file": best_fp,
             "anchor_date": best_dt,
@@ -935,13 +1172,14 @@ def _export_structured(json_path: Optional[str], csv_path: Optional[str], rows: 
 
 def export_contact_sheet(
     target_path: str,
-    matches: List[Tuple[float, float, float, Optional[float], str]],
+    matches: List[Tuple[float, float, float, Optional[float], Optional[float], str]],
     scan_meta: Dict[str, Tuple[str, str]],
     out_path: str,
+    face_ctx: Optional[Dict[str, object]] = None,
 ) -> str:
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
     items = [("QUERY", 1.0, target_path)] + [
-        (f"#{i}", score, fp) for i, (score, _, _, _, fp) in enumerate(matches, 1)
+        (f"#{i}", score, fp) for i, (score, _, _, _, _, fp) in enumerate(matches, 1)
     ]
 
     cols = 4
@@ -980,10 +1218,13 @@ def export_contact_sheet(
         p = Path(fp)
         dt_val, st_val = scan_meta.get(os.path.normcase(fp), ("", ""))
         dt = dt_val or st_val
+        p_names = _format_people_names(fp, face_ctx)
         line1 = f"{tag} ({score*100:.1f}%): {p.name[:34]}"
         line2 = f"{p.parent.name[:24]} | {dt[:19]}"
-        draw.text((x0 + 4, y0 + cell_h + 6), line1, fill=(244, 244, 245), font=font)
-        draw.text((x0 + 4, y0 + cell_h + 24), line2, fill=(161, 161, 170), font=font)
+        draw.text((x0 + 4, y0 + cell_h + 4), line1, fill=(244, 244, 245), font=font)
+        draw.text((x0 + 4, y0 + cell_h + 20), line2, fill=(161, 161, 170), font=font)
+        if p_names:
+            draw.text((x0 + 4, y0 + cell_h + 36), f"[{p_names[:38]}]", fill=(56, 189, 248), font=font)
 
     canvas.save(out_path, "JPEG", quality=88)
     return out_path
@@ -994,7 +1235,7 @@ def main() -> None:
     parser.add_argument("target", nargs="?", default=None, help="Target image path to query")
     parser.add_argument("--root", default=os.path.join(LIBRARY_ROOT, "Personal"), help="Root directory to index")
     parser.add_argument("--scope", default=None, help="Optional subfolder scope to restrict search results")
-    parser.add_argument("--mode", choices=("hybrid", "sequence", "dupe"), default="hybrid", help="Similarity weighting mode")
+    parser.add_argument("--mode", choices=("hybrid", "sequence", "dupe", "faces"), default="hybrid", help="Similarity weighting mode")
     parser.add_argument("--top", type=int, default=15, help="Number of top matches to return")
     parser.add_argument("--sheet", action="store_true", help="Export labeled contact sheet to exports/")
     parser.add_argument("--rebuild", action="store_true", help="Force full index rebuild")
@@ -1020,6 +1261,9 @@ def main() -> None:
     parser.add_argument("--threshold", type=float, default=92.0, help="Similarity %% threshold for --find-dupes (default: 92)")
     parser.add_argument("--cross-folder", action="store_true", help="Only report --find-dupes pairs across different folders")
     parser.add_argument("--match-folder", default=None, help="Batch-match images in folder against dated albums")
+    parser.add_argument("--with-faces", action="store_true", help="Blend InsightFace facial similarity & cast overlap into scoring")
+    parser.add_argument("--people", default=None, help="Filter search results to photos containing comma-separated people (e.g. 'Ajmal,Hashir')")
+    parser.add_argument("--all-people", action="store_true", help="Require ALL --people to appear in the same photo")
     parser.add_argument("--json", dest="json_out", default=None, help="Export results to JSON file")
     parser.add_argument("--csv", dest="csv_out", default=None, help="Export results to CSV file")
     args = parser.parse_args()
@@ -1056,6 +1300,12 @@ def main() -> None:
         return
 
     scan_meta = _load_scan_metadata()
+    target_abs = resolve_library_path(args.target) if args.target else None
+    face_ctx = _load_face_context(
+        target_path=target_abs,
+        allow_live_extract=bool(args.with_faces or args.mode == "faces"),
+    )
+    filter_pids = _resolve_filter_pids(args.people, face_ctx)
 
     if args.find_dupes:
         clusters = find_duplicate_clusters(
@@ -1091,17 +1341,21 @@ def main() -> None:
             ignore_color=args.ignore_color,
             ignore_aspect=args.ignore_aspect,
             custom_weights=custom_weights,
+            face_ctx=face_ctx,
+            with_faces=args.with_faces,
+            filter_pids=filter_pids,
+            require_all_people=args.all_people,
         )
         print(f"\nFolder batch match for {args.match_folder} ({len(matched)} file(s)):")
         for r in matched:
             src_name = Path(str(r["source"])).name
             dest_name = Path(str(r["suggested_folder"])).name if r["suggested_folder"] else "NO_MATCH"
-            print(f"  {r['best_score_pct']:5.1f}% | {src_name:<30} -> {dest_name} ({r['anchor_date']})")
+            ppl = f" [{r['people']}]" if r.get("people") else ""
+            print(f"  {r['best_score_pct']:5.1f}% | {src_name:<30}{ppl} -> {dest_name} ({r['anchor_date']})")
         _export_structured(args.json_out, args.csv_out, matched)
         return
 
-    target_abs = resolve_library_path(args.target)
-    if not os.path.isfile(target_abs):
+    if not target_abs or not os.path.isfile(target_abs):
         raise FileNotFoundError(f"Target image not found: {target_abs}")
 
     matches = search_similar(
@@ -1121,21 +1375,30 @@ def main() -> None:
         status_filter=args.status,
         date_range=date_range,
         scan_meta=scan_meta,
+        face_ctx=face_ctx,
+        with_faces=args.with_faces,
+        filter_pids=filter_pids,
+        require_all_people=args.all_people,
     )
 
-    print(f"\nTop {len(matches)} matches for {Path(target_abs).name} (mode={args.mode}, rerank={args.rerank}, ignore_color={args.ignore_color}):")
+    print(f"\nTop {len(matches)} matches for {Path(target_abs).name} (mode={args.mode}, rerank={args.rerank}, with_faces={args.with_faces}, ignore_color={args.ignore_color}):")
     export_rows = []
-    for i, (score, scene_s, struct_s, orb_s, fp) in enumerate(matches, 1):
+    for i, (score, scene_s, struct_s, orb_s, face_s, fp) in enumerate(matches, 1):
         dt_val, st_val = scan_meta.get(os.path.normcase(fp), ("", ""))
         dt = dt_val or st_val
         orb_part = f" orb={orb_s*100:4.1f}%" if orb_s is not None else ""
-        print(f"  {i:>2}. {score*100:5.1f}% (scene={scene_s*100:4.1f}% struct={struct_s*100:4.1f}%{orb_part}) | {dt:<19} | {fp}")
+        face_part = f" face={face_s*100:4.1f}%" if face_s is not None else ""
+        ppl_str = _format_people_names(fp, face_ctx)
+        ppl_part = f" [{ppl_str}]" if ppl_str else ""
+        print(f"  {i:>2}. {score*100:5.1f}% (scene={scene_s*100:4.1f}% struct={struct_s*100:4.1f}%{orb_part}{face_part}) | {dt:<19}{ppl_part} | {fp}")
         export_rows.append({
             "rank": i,
             "score_pct": round(score * 100, 1),
             "scene_pct": round(scene_s * 100, 1),
             "struct_pct": round(struct_s * 100, 1),
             "orb_pct": round(orb_s * 100, 1) if orb_s is not None else None,
+            "face_pct": round(face_s * 100, 1) if face_s is not None else None,
+            "people": ppl_str,
             "exif_date": dt,
             "filepath": fp,
         })
@@ -1145,7 +1408,7 @@ def main() -> None:
     if args.sheet:
         stem = Path(target_abs).stem
         out_sheet = os.path.join(EXPORTS_DIR, f"visual_search_{stem}.jpg")
-        saved = export_contact_sheet(target_abs, matches, scan_meta, out_sheet)
+        saved = export_contact_sheet(target_abs, matches, scan_meta, out_sheet, face_ctx=face_ctx)
         print(f"\nContact sheet saved -> {saved}")
 
 

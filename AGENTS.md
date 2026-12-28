@@ -59,6 +59,7 @@ Run end-to-end via `python d:\Projects\Pixels\engine\run.py` (or `Workflow.cmd`)
 | **Motion Binder** | `motion_binder.py` | Binds Apple Live Photo pairs (`.HEIC`/`.JPG` + `.MOV`) into Google/Samsung Motion Photos with XMP metadata. |
 | **Collision Fixer** | `fix_collision.py` | Detects & resolves duplicate suffixes (`(1)`, `(2)`, `- Copy`, `_1`) using 2-stage BLAKE2b hashing and dry-run previews. |
 | **Tree & Storage Tools** | `local_tree_report.py`, `rclone_tree_report.py`, `get_extensions.py`, `gdrive_ownership_inspector.py` | Directory size/hash tree reports, extension telemetry, and Google Drive non-owned file auditing. |
+| **Vision & People Analysis** | `engine/vision_store.py`, `engine/face_indexer.py`, `scripts/people_query.py`, `scripts/visual_search.py` | **Standalone** InsightFace (`buffalo_l`) cache & perceptual visual search (`--mode faces`, `--with-faces`, `--people`) for read-only analysis; **not wired** into `engine/run.py` or `anomaly_engine.py`. |
 | **Launchers** | `Workflow.cmd`, `Sorting.cmd` | Opens Windows Terminal pipeline tabs (`Engine`, `Replicator`, `Downloads`) and split Explorer triage windows. |
 
 ---
@@ -111,6 +112,7 @@ All procedural runbooks live in **`d:\Projects\Pixels\skills\`** and are auto-di
 - **`engine/metrics_history.json`**: Time-series snapshots of `run.py` progress (`pending`, `missing_date`, `organize_total`, `verified_files_pct`).
 - **`engine/resolved_baseline.json`**: Tracks anomaly IDs (`first_seen`, `resolved_at`) across pipeline runs.
 - **`engine/data/manifest.json` & `engine/data/scan_manifest.json`**: Cryptographic folder verification baseline and ExifTool fingerprint cache.
+- **`engine/data/people.json` & `cache/vision/`**: Standalone facial-identity registry (`faces.sqlite`, `face_index.npz`) used strictly by `vision_store.py`, `face_indexer.py`, `people_query.py`, and `visual_search.py` for read-only analysis (kept unwired from `engine/run.py` and `anomaly_engine.py`).
 - **Downloads Sync**: `run.py` automatically imports newer `~/Downloads/triage_state*.json` and `~/Downloads/manifest*.json` into `engine/` before scanning.
 
 ---

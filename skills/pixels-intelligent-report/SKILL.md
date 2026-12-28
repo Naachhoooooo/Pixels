@@ -83,7 +83,7 @@ Every generated `.md` analysis report follows this clean, scannable skeleton (om
 
 ## 4. Workflow Integration
 
-1. **Discover data first (Read-Only)**: Query `reports/Scan Report - Full Library.csv`, `reports/Folder Report - Index.json`, `engine/data/places.json`, and `engine/data/devices.json`. Use `scripts/inspect_folder.py` for folder timeline/atom checks, `scripts/hasher.py` for SHA-256 pre-hashes & duplicate checks, and `scripts/visual_search.py` (`--mode sequence` / `--mode dupe`) or `scripts/find_visual_dupes.py --dhash` when hunting matching scenes or re-encoded duplicates.
+1. **Discover data first (Read-Only)**: Query `reports/Scan Report - Full Library.csv`, `reports/Folder Report - Index.json`, `engine/data/places.json`, and `engine/data/devices.json`. Use `scripts/inspect_folder.py` for folder timeline/atom checks, `scripts/hasher.py` for SHA-256 pre-hashes & duplicate checks, `scripts/people_query.py` (`--who`, `--route-folder`) for cast identification, and `scripts/visual_search.py` (`--mode sequence` / `--mode dupe` / `--mode faces` / `--with-faces`) or `scripts/find_visual_dupes.py --dhash` when hunting matching scenes, people, or re-encoded duplicates.
 2. **Generate only triggered sheets**: Invoke `python d:\Projects\Pixels\scripts\contact_sheet.py` into `<appDataDir>\brain\<conversation-id>\sheets\` (`--cols 5 --rows 5`, `--video-strips` for ambiguous videos).
 3. **Inspect sheets at high resolution** (`read_file` with `MediaResolution: high`) before writing verdicts—never guess visual content from filenames alone.
 4. **Write the `.md` artifact** (`RequestFeedback: true`) and give a **3–5 bullet conversational summary in chat** with a clickable `file:///` link to the report.
